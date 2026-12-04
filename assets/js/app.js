@@ -394,57 +394,6 @@
     );
   }
 
-  /* ---------- Protótipo: estilo das imagens dos cartões, para escolher entre alternativas ----------
-     foto: foto no topo · duotone: foto nas cores do site · titulo: capa com o título sobre a foto ·
-     mini: miniatura ao lado do título. Escolha por ?capa=..., lembrada no navegador. */
-  var CAPAS = [
-    ["foto", "Foto"],
-    ["duotone", "Duotone"],
-    ["titulo", "Capa"],
-    ["mini", "Miniatura"],
-  ];
-  function initCapa() {
-    var ok = CAPAS.map(function (c) {
-      return c[0];
-    });
-    var q = new URLSearchParams(location.search).get("capa");
-    var v = ok.indexOf(q) !== -1 ? q : store.get("ci-capa");
-    if (ok.indexOf(v) === -1) v = "foto";
-    root.dataset.capa = v;
-    var page = doc.body.getAttribute("data-page");
-    if (page !== "desafio" && page !== "desafios") return;
-    var box = doc.createElement("div");
-    box.className = "capa-pick";
-    box.setAttribute("role", "group");
-    box.setAttribute("aria-label", "Protótipo: estilo das imagens dos cartões");
-    box.innerHTML =
-      '<span class="capa-pick__label">Imagens</span>' +
-      CAPAS.map(function (c, k) {
-        return (
-          '<button type="button" data-capa-opt="' + c[0] + '" aria-pressed="' + (c[0] === v) + '">' +
-          '<span class="capa-pick__key" aria-hidden="true">' + "ABCD".charAt(k) + "</span>" + '<span class="capa-pick__name">' + c[1] + "</span></button>"
-        );
-      }).join("");
-    doc.body.appendChild(box);
-    box.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-capa-opt]");
-      if (!b) return;
-      var nv = b.getAttribute("data-capa-opt");
-      var apply = function () {
-        root.dataset.capa = nv;
-      };
-      if (doc.startViewTransition && !reduceMotion.matches) doc.startViewTransition(apply);
-      else apply();
-      store.set("ci-capa", nv);
-      $$("[data-capa-opt]", box).forEach(function (x) {
-        x.setAttribute("aria-pressed", String(x === b));
-      });
-      var u = new URL(location.href);
-      u.searchParams.set("capa", nv);
-      history.replaceState(null, "", u);
-    });
-  }
-
   /* opts.why: por que o caso aparece (carrossel da página do desafio) */
   function caseCardHTML(p, i, opts) {
     var m = CI.modulos[p.modulo];
@@ -2674,7 +2623,6 @@
 
   /* ---------- Início ---------- */
   function init() {
-    initCapa();
     initCases();
     initNav();
     initFontSize();

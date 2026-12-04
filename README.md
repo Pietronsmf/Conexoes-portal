@@ -39,7 +39,6 @@ Depois abra `http://localhost:8000`.
 - Chamada encerrada: o cartão mostra a etapa atual, por exemplo [`desafio.html?id=gemeo-digital-compressores`](desafio.html?id=gemeo-digital-compressores).
 - Assistente: "Tire suas dúvidas" (ou "Perguntar ao assistente", na página do desafio). Experimente "quem fica com a propriedade intelectual?" ou "como as propostas são avaliadas?".
 - Resultados anteriores (página do desafio): passe o carrossel com as setas, troque a visão em "Os dois lados, Petrobras, Quem participou" e abra um caso; dentro do painel, use "anterior" e "próximo" ou as setas do teclado.
-- Estilo das imagens dos cartões (protótipo): na lista de desafios e na página do desafio, o seletor "Imagens", no canto inferior esquerdo, troca entre A (foto no topo), B (duotone nas cores do site), C (capa com o título sobre a foto) e D (miniatura). Também por endereço: `?capa=foto`, `duotone`, `titulo` ou `mini`.
 - Avaliação CSAT: no fim de cada desafio, escolha uma nota de 1 a 5 e envie. A resposta fica neste navegador; para responder de novo do zero, apague a chave `ci-csat` do armazenamento local ou use "Alterar resposta".
 - Cadastro direto: [`entrar.html?aba=cadastro`](entrar.html?aba=cadastro).
 - Tema: o site é sempre claro, mesmo com o sistema em modo escuro.
