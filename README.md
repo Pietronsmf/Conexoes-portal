@@ -22,7 +22,7 @@ Depois abra `http://localhost:8000`.
 | --- | --- | --- |
 | Início | `index.html` | Hero com vídeo escurecido no padrão petrobras.com.br, busca e números sobre o mar que continua do hero, módulos em cards no padrão Petrobras, vitrine escura de desafios com uma foto para cada um, no estilo do petrobras.com.br, jornada, temas, dúvidas e avisos por e-mail com escolha de temas e prévia do aviso |
 | Desafios | `desafios.html` | Busca, filtros por módulo e área, ordenação, só abertos ou todos; projetos de chamadas anteriores com o retorno de cada um |
-| Detalhe | `desafio.html?id=…` | Topo com a foto do desafio e os dados que mais importam (valor, duração, maturidade); cartão de prazo fixo com resultado previsto e índice; seções na ordem do benchmark: o desafio, o que você recebe, quem pode participar (com checagem rápida), como participar, como avaliamos (pesos), depois do envio, propriedade intelectual, perguntas e respostas e resultados anteriores; "Outros desafios abertos" |
+| Detalhe | `desafio.html?id=…` | Topo com a foto do desafio e os dados que mais importam (valor, duração, maturidade); cartão de prazo fixo com resultado previsto e índice; seções na ordem do benchmark: o desafio, o que você recebe, quem pode participar (com checagem rápida), como participar, como avaliamos (pesos), depois do envio, propriedade intelectual, perguntas e respostas e resultados anteriores (carrossel com visão do impacto); avaliação CSAT no fim; "Outros desafios abertos" |
 | Entrar | `entrar.html` | Login e cadastro com validação (CNPJ numérico e alfanumérico) |
 | 404 | `404.html` | Página não encontrada |
 
@@ -38,6 +38,8 @@ Depois abra `http://localhost:8000`.
 - Checagem rápida: em "Quem pode participar", responda Sim ou Não; com um Não, a dica aponta outro módulo. Veja também uma chamada de transferência, sem pergunta de maturidade: [`desafio.html?id=licenciamento-sensor-fibra-optica`](desafio.html?id=licenciamento-sensor-fibra-optica).
 - Chamada encerrada: o cartão mostra a etapa atual, por exemplo [`desafio.html?id=gemeo-digital-compressores`](desafio.html?id=gemeo-digital-compressores).
 - Assistente: "Tire suas dúvidas" (ou "Perguntar ao assistente", na página do desafio). Experimente "quem fica com a propriedade intelectual?" ou "como as propostas são avaliadas?".
+- Resultados anteriores (página do desafio): passe o carrossel com as setas, troque a visão em "Os dois lados, Petrobras, Quem participou" e abra um caso; dentro do painel, use "anterior" e "próximo" ou as setas do teclado.
+- Avaliação CSAT: no fim de cada desafio, escolha uma nota de 1 a 5 e envie. A resposta fica neste navegador; para responder de novo do zero, apague a chave `ci-csat` do armazenamento local ou use "Alterar resposta".
 - Cadastro direto: [`entrar.html?aba=cadastro`](entrar.html?aba=cadastro).
 - Tema: o site é sempre claro, mesmo com o sistema em modo escuro.
 - Tamanho do texto: botões A- / A+ na barra do topo (desktop). A barra tem tamanho fixo, então o controle não sai do lugar.

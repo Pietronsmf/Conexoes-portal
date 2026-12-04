@@ -540,6 +540,14 @@
     licenca: "Tecnologia licenciada",
     qualificacao: "Em teste de campo",
   };
+  /* Linha do tempo do cartão: "14 meses até o contrato" */
+  CI.etapasAte = {
+    contrato: "até o contrato",
+    operacao: "até entrar em operação",
+    escala: "até a expansão",
+    licenca: "até a primeira venda",
+    qualificacao: "até o teste de campo",
+  };
 
   CI.projetos = [
     {

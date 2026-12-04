@@ -218,10 +218,13 @@
   }
 
   /* No desafio: mesmo módulo pesa mais, depois mesmo tema e mesma área */
+  function caseScore(c, p) {
+    return (p.modulo === c.modulo ? 4 : 0) + (p.tema === c.tema ? 2 : 0) + (p.area === c.area ? 1 : 0);
+  }
   function relatedCases(c, n) {
     return (CI.projetos || [])
       .map(function (p) {
-        return { p: p, s: (p.modulo === c.modulo ? 4 : 0) + (p.tema === c.tema ? 2 : 0) + (p.area === c.area ? 1 : 0) };
+        return { p: p, s: caseScore(c, p) };
       })
       .sort(function (a, b) {
         return b.s - a.s || b.p.ano - a.p.ano;
@@ -230,6 +233,15 @@
       .map(function (x) {
         return x.p;
       });
+  }
+  /* Por que o caso aparece neste desafio: "Mesmo módulo e mesmo tema" */
+  function caseWhy(c, p) {
+    var r = [];
+    if (p.modulo === c.modulo) r.push("mesmo módulo");
+    if (p.tema === c.tema) r.push("mesmo tema");
+    if (p.area === c.area) r.push("mesma área");
+    if (!r.length) return "Outro módulo, para comparar";
+    return cap(r.length > 1 ? r.slice(0, -1).join(", ") + " e " + r[r.length - 1] : r[0]);
   }
 
   /* O outro lado do impacto, conforme quem executou o projeto */
@@ -241,26 +253,140 @@
       }[p.modulo] || { rotulo: "Para a empresa", icone: "storefront" }
     );
   }
-  /* Impacto no cartão: o número principal de cada lado, Petrobras e quem executou */
-  function impactHTML(p) {
-    var side = caseSide(p);
-    function col(cls, icon, who, mt) {
-      return (
-        '<div class="impact__side impact__side--' + cls + '">' +
-        '<p class="impact__who"><i class="ph-light ph-' + icon + '" aria-hidden="true"></i>' + who + "</p>" +
-        '<p class="impact__num">' + esc(mt[0]) + '</p><p class="impact__label">' + esc(mt[1]) + "</p></div>"
+
+  /* Iniciais da empresa ou do grupo, para o monograma do cartão */
+  function initials(name) {
+    var w = name.split(/\s+/).filter(function (x) {
+      return x.length > 2 && x.charAt(0) === x.charAt(0).toUpperCase();
+    });
+    return ((w[0] || name).charAt(0) + (w[1] ? w[1].charAt(0) : "")).toUpperCase();
+  }
+
+  /* Número que sobe ao aparecer; o valor final fica para leitores de tela */
+  function numHTML(t) {
+    return '<span class="visually-hidden">' + esc(t) + '</span><span aria-hidden="true" data-countup>' + esc(t) + "</span>";
+  }
+  function animateCount(el) {
+    var final = el.getAttribute("data-final") || el.textContent;
+    el.setAttribute("data-final", final);
+    var re = /\d+(?:,\d+)?/g;
+    var nums = final.match(re);
+    if (!nums || reduceMotion.matches) return;
+    var arrow = final.indexOf("→") !== -1 && nums.length === 2;
+    var to = nums.map(function (n) {
+      return parseFloat(n.replace(",", "."));
+    });
+    var dec = nums.map(function (n) {
+      return (n.split(",")[1] || "").length;
+    });
+    /* "11 → 34": o primeiro fica, o segundo sobe a partir dele; os demais sobem do zero */
+    var from = to.map(function (v, i) {
+      return arrow ? (i === 0 ? v : to[0]) : 0;
+    });
+    var t0 = null;
+    cancelAnimationFrame(el._raf || 0);
+    function frame(now) {
+      if (t0 === null) t0 = now;
+      var k = Math.min(1, (now - t0) / 900);
+      var e = 1 - Math.pow(1 - k, 3);
+      var i = 0;
+      el.textContent = final.replace(re, function () {
+        var v = from[i] + (to[i] - from[i]) * e;
+        var s = v.toFixed(dec[i]).replace(".", ",");
+        i++;
+        return s;
+      });
+      if (k < 1) el._raf = requestAnimationFrame(frame);
+      else el.textContent = final;
+    }
+    el._raf = requestAnimationFrame(frame);
+  }
+  var countIO = null;
+  function initCountUps(root) {
+    if (reduceMotion.matches || !("IntersectionObserver" in window)) return;
+    if (!countIO) {
+      countIO = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            countIO.unobserve(e.target);
+            var card = e.target.closest(".case");
+            if (card) card.classList.remove("is-pending");
+            $$("[data-countup]", e.target).forEach(function (n, k) {
+              if (n.offsetParent === null) return;
+              setTimeout(function () {
+                animateCount(n);
+              }, k * 140);
+            });
+          });
+        },
+        { threshold: 0.5 }
       );
     }
+    $$(".impact", root).forEach(function (el) {
+      /* a linha do tempo do cartão se preenche junto com os números */
+      var card = el.closest(".case");
+      if (card) card.classList.add("is-pending");
+      countIO.observe(el);
+    });
+  }
+
+  /* Linha do tempo do caso em escala: um ponto por marco, posição pelo mês */
+  function journeyHTML(p) {
+    var marks = p.caminho.map(function (st) {
+      var mm = /(\d+)/.exec(st[1]);
+      return { m: mm ? +mm[1] : 0, t: cap(st[1]) + ": " + st[0] };
+    });
+    var last = marks[marks.length - 1].m || 1;
     return (
-      '<div class="impact" role="group" aria-label="Impacto do projeto">' +
-      col("petro", "factory", "Para a Petrobras", p.impacto.petrobras[0]) +
-      col("empresa", side.icone, side.rotulo, p.impacto.empresa[0]) +
+      '<div class="journey">' +
+      '<span class="journey__track" aria-hidden="true"><span class="journey__fill"></span>' +
+      marks
+        .map(function (mk, k) {
+          return '<span class="journey__dot' + (k === marks.length - 1 ? " is-last" : "") + '" style="--x:' + ((mk.m / last) * 100).toFixed(1) + '%" title="' + esc(mk.t) + '"></span>';
+        })
+        .join("") +
+      "</span>" +
+      '<span class="journey__label"><strong>' + last + " meses</strong> " + esc(CI.etapasAte[p.etapa] || "") + "</span>" +
       "</div>"
     );
   }
 
-  function caseCardHTML(p, i) {
+  /* Impacto no cartão: o número principal de cada lado. Com a visão de um lado só (página do desafio),
+     aparecem também o segundo número e o que mudou (itens .impact__extra) */
+  function impactHTML(p) {
+    var side = caseSide(p);
+    function col(cls, icon, who, nums, note) {
+      return (
+        '<div class="impact__side impact__side--' + cls + '">' +
+        '<p class="impact__who"><i class="ph-light ph-' + icon + '" aria-hidden="true"></i>' + who + "</p>" +
+        '<div class="impact__nums">' +
+        nums
+          .slice(0, 2)
+          .map(function (mt, k) {
+            return (
+              '<div class="impact__item' + (k ? " impact__extra" : "") + '"><p class="impact__num">' + numHTML(mt[0]) + "</p>" +
+              '<p class="impact__label">' + esc(mt[1]) + "</p></div>"
+            );
+          })
+          .join("") +
+        "</div>" +
+        (note ? '<p class="impact__note impact__extra"><i class="ph-light ph-check-circle" aria-hidden="true"></i>' + esc(note) + "</p>" : "") +
+        "</div>"
+      );
+    }
+    return (
+      '<div class="impact" role="group" aria-label="Impacto do projeto">' +
+      col("petro", "factory", "Para a Petrobras", p.impacto.petrobras, p.retornoPetrobras[0]) +
+      col("empresa", side.icone, side.rotulo, p.impacto.empresa, p.retornoEmpresa[0]) +
+      "</div>"
+    );
+  }
+
+  /* opts.why: por que o caso aparece (carrossel da página do desafio) */
+  function caseCardHTML(p, i, opts) {
     var m = CI.modulos[p.modulo];
+    opts = opts || {};
     return (
       '<article class="case case--' + p.etapa + '" style="--i:' + (i || 0) + '">' +
       '<div class="shell"><div class="core">' +
@@ -269,15 +395,20 @@
       '<span class="case__stage case__stage--' + p.etapa + '">' + esc(CI.etapas[p.etapa]) + "</span>" +
       "</div>" +
       '<h3 class="case__title"><button type="button" data-case="' + esc(p.id) + '" aria-haspopup="dialog">' + esc(p.titulo) + "</button></h3>" +
-      '<p class="case__who"><strong>' + esc(p.empresa) + "</strong> · " + esc(p.perfil) + "</p>" +
+      '<p class="case__who"><span class="case__avatar" aria-hidden="true">' + esc(initials(p.empresa)) + "</span>" +
+      "<span><strong>" + esc(p.empresa) + "</strong><span>" + esc(p.perfil) + (opts.why ? " · " + p.ano : "") + "</span></span></p>" +
+      journeyHTML(p) +
       impactHTML(p) +
-      '<div class="case__foot"><span class="case__year">Chamada de ' + p.ano + "</span>" +
+      '<div class="case__foot">' +
+      (opts.why
+        ? '<span class="case__why"><i class="ph-light ph-intersect" aria-hidden="true"></i>' + esc(opts.why) + "</span>"
+        : '<span class="case__year">Chamada de ' + p.ano + "</span>") +
       '<span class="case__more" aria-hidden="true">Ver o impacto <i class="ph-light ph-arrow-right"></i></span></div>' +
       "</div></div></article>"
     );
   }
 
-  function caseDialogHTML(p) {
+  function caseDialogHTML(p, nav) {
     var m = CI.modulos[p.modulo];
     function list(arr) {
       return (
@@ -341,12 +472,20 @@
       "<div><dt>Duração</dt><dd>" + esc(p.duracao) + "</dd></div>" +
       "<div><dt>Área</dt><dd>" + esc(p.area) + "</dd></div>" +
       "</dl>" +
-      '<footer class="case-x__foot"><p class="proto-note"><i class="ph-light ph-info" aria-hidden="true"></i>Caso ilustrativo: empresa e números fictícios.</p>' +
+      '<footer class="case-x__foot">' +
+      (nav
+        ? '<div class="case-x__nav" role="group" aria-label="Outros casos">' +
+          '<button class="case-x__step" type="button" data-case-step="-1" aria-label="Caso anterior"><i class="ph-light ph-caret-left" aria-hidden="true"></i></button>' +
+          '<span class="case-x__pos">' + (nav.i + 1) + " de " + nav.n + "</span>" +
+          '<button class="case-x__step" type="button" data-case-step="1" aria-label="Próximo caso"><i class="ph-light ph-caret-right" aria-hidden="true"></i></button></div>'
+        : "") +
+      '<p class="proto-note"><i class="ph-light ph-info" aria-hidden="true"></i>Caso ilustrativo: empresa e números fictícios.</p>' +
       '<a class="btn btn--primary btn--sm" href="desafios.html?modulo=' + p.modulo + '">Ver desafios de ' + esc(m.nome) + "</a></footer>"
     );
   }
 
-  /* Painel com o caso completo (dialog nativo: foco preso, Esc fecha, fundo inerte) */
+  /* Painel com o caso completo (dialog nativo: foco preso, Esc fecha, fundo inerte).
+     Aberto a partir de uma lista de cartões, navega pelos casos da mesma lista (botões ou setas). */
   var caseDlg = null;
   function closeCase() {
     if (!caseDlg || !caseDlg.open) return;
@@ -362,7 +501,33 @@
       reduceMotion.matches ? 0 : 200
     );
   }
-  function openCase(id, opener) {
+  function renderCase(p) {
+    var L = caseDlg._list;
+    var nav = L && L.length > 1 ? { i: L.indexOf(p.id), n: L.length } : null;
+    caseDlg._id = p.id;
+    caseDlg.innerHTML =
+      '<div class="case-x__panel">' + caseDialogHTML(p, nav) + "</div>" +
+      '<p class="visually-hidden" aria-live="polite" data-case-live></p>';
+    CI.casesOpened = (CI.casesOpened || 0) + 1;
+  }
+  function stepCase(d) {
+    var L = caseDlg && caseDlg._list;
+    if (!L || L.length < 2) return;
+    var j = (L.indexOf(caseDlg._id) + d + L.length) % L.length;
+    var p = caseById(L[j]);
+    if (!p) return;
+    renderCase(p);
+    var btn = caseDlg.querySelector('[data-case-step="' + d + '"]');
+    if (btn) btn.focus();
+    var live = caseDlg.querySelector("[data-case-live]");
+    if (live) live.textContent = "Caso " + (j + 1) + " de " + L.length + ": " + p.titulo;
+    /* ao fechar, o foco volta ao cartão do último caso visto */
+    if (caseDlg._scope) {
+      var card = caseDlg._scope.querySelector('[data-case="' + p.id + '"]');
+      if (card) caseDlg._opener = card;
+    }
+  }
+  function openCase(id, opener, list, scope) {
     var p = caseById(id);
     if (!p) return;
     if (!caseDlg) {
@@ -371,14 +536,28 @@
       caseDlg.setAttribute("aria-labelledby", "case-x-title");
       doc.body.appendChild(caseDlg);
       caseDlg.addEventListener("click", function (e) {
+        var st = e.target.closest("[data-case-step]");
+        if (st) {
+          stepCase(+st.getAttribute("data-case-step"));
+          return;
+        }
         if (e.target === caseDlg || e.target.closest("[data-case-close]")) closeCase();
       });
       caseDlg.addEventListener("cancel", function (e) {
         e.preventDefault();
         closeCase();
       });
+      caseDlg.addEventListener("keydown", function (e) {
+        if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.altKey && !e.metaKey && !e.ctrlKey) {
+          if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+          e.preventDefault();
+          stepCase(e.key === "ArrowLeft" ? -1 : 1);
+        }
+      });
     }
-    caseDlg.innerHTML = '<div class="case-x__panel">' + caseDialogHTML(p) + "</div>";
+    caseDlg._list = list && list.indexOf(id) !== -1 ? list : null;
+    caseDlg._scope = scope || null;
+    renderCase(p);
     caseDlg._opener = opener || doc.activeElement;
     if (typeof caseDlg.showModal === "function") {
       if (!caseDlg.open) caseDlg.showModal();
@@ -395,8 +574,356 @@
       var b = e.target.closest("[data-case]");
       if (!b) return;
       e.preventDefault();
-      openCase(b.getAttribute("data-case"), b);
+      /* a lista de onde o caso foi aberto define a navegação dentro do painel */
+      var scope = b.closest("[data-case-scope], .cases, .assist__cases");
+      var list = scope
+        ? $$("[data-case]", scope)
+            .map(function (x) {
+              return x.getAttribute("data-case");
+            })
+            .filter(function (v, k, a) {
+              return a.indexOf(v) === k;
+            })
+        : null;
+      openCase(b.getAttribute("data-case"), b, list, scope);
     });
+  }
+
+  /* ---------- Resultados anteriores no desafio: carrossel de casos ----------
+     Todos os casos, do mais parecido com o desafio ao menos parecido, com o motivo de cada um.
+     O seletor "Ver o impacto para" mostra os dois lados ou só um, com mais números. */
+  function pastHTML(c) {
+    var list = relatedCases(c, (CI.projetos || []).length);
+    var done = list.filter(function (p) {
+      return p.etapa !== "qualificacao";
+    }).length;
+    return (
+      '<p class="prose-note">Projetos de chamadas anteriores, dos mais parecidos com este desafio aos menos parecidos, e o que cada um trouxe para a Petrobras e para quem participou.</p>' +
+      '<div class="past" data-past data-view="ambos">' +
+      '<div class="past__bar">' +
+      '<p class="past__stats"><span class="past__stats-num">' + done + " de " + list.length + "</span> já viraram contrato, operação ou licença. Casos ilustrativos.</p>" +
+      '<div class="seg seg--sm" data-seg-impacto role="group" aria-label="Ver o impacto para">' +
+      '<div class="seg__inner"><div class="seg__track">' +
+      '<button class="seg__btn" type="button" data-value="ambos" aria-pressed="true">Os dois lados</button>' +
+      '<button class="seg__btn" type="button" data-value="petro" aria-pressed="false">Petrobras</button>' +
+      '<button class="seg__btn" type="button" data-value="empresa" aria-pressed="false">Quem participou</button>' +
+      '</div><div class="seg__active" aria-hidden="true"></div></div></div>' +
+      "</div>" +
+      '<ul class="past__track" id="past-track" data-case-scope aria-label="Projetos anteriores">' +
+      list
+        .map(function (p, i) {
+          return '<li class="past__item">' + caseCardHTML(p, i, { why: caseWhy(c, p) }) + "</li>";
+        })
+        .join("") +
+      "</ul>" +
+      '<div class="past__nav">' +
+      '<button class="past__btn" type="button" data-past-step="-1" aria-controls="past-track" aria-label="Projetos anteriores na lista" disabled><i class="ph-light ph-arrow-left" aria-hidden="true"></i></button>' +
+      '<span class="past__dots" aria-hidden="true">' +
+      list
+        .map(function (p, k) {
+          return '<span class="past__dot' + (k < 2 ? " is-on" : "") + '"></span>';
+        })
+        .join("") +
+      "</span>" +
+      '<span class="past__count" data-past-count>1 e 2 de ' + list.length + "</span>" +
+      '<button class="past__btn" type="button" data-past-step="1" aria-controls="past-track" aria-label="Próximos projetos na lista"><i class="ph-light ph-arrow-right" aria-hidden="true"></i></button>' +
+      "</div>" +
+      "</div>" +
+      '<p class="cases-more"><a class="link-arrow" href="desafios.html#projetos">Ver todos na lista de desafios <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a></p>'
+    );
+  }
+
+  function initPast(host) {
+    var past = $("[data-past]", host);
+    if (!past) return;
+    var track = $(".past__track", past);
+    var items = $$(".past__item", track);
+    var dots = $$(".past__dot", past);
+    var count = $("[data-past-count]", past);
+    var prev = $('[data-past-step="-1"]', past);
+    var next = $('[data-past-step="1"]', past);
+
+    /* Ver o impacto para: os dois lados, Petrobras ou quem participou (lembrado no navegador) */
+    var saved = store.get("ci-impacto-visao");
+    var view = saved === "petro" || saved === "empresa" ? saved : "ambos";
+    past.dataset.view = view;
+    var segEl = $("[data-seg-impacto]", past);
+    if (segEl) {
+      var seg = createSeg(segEl, {
+        onChange: function (v) {
+          var apply = function () {
+            past.dataset.view = v;
+          };
+          if (doc.startViewTransition && !reduceMotion.matches) doc.startViewTransition(apply);
+          else apply();
+          store.set("ci-impacto-visao", v);
+          /* os números do lado escolhido sobem de novo */
+          setTimeout(function () {
+            items.forEach(function (it, k) {
+              if (!vis[k]) return;
+              $$("[data-countup]", it).forEach(function (n) {
+                if (n.offsetParent !== null) animateCount(n);
+              });
+            });
+          }, 60);
+        },
+      });
+      seg.setValue(view, false);
+    }
+
+    /* Carrossel: só IntersectionObserver para saber quais cartões estão à vista */
+    var vis = items.map(function (it, k) {
+      return k < 2;
+    });
+    function paint() {
+      var idx = [];
+      vis.forEach(function (v, k) {
+        if (v) idx.push(k);
+      });
+      if (!idx.length) return;
+      var a = idx[0];
+      var b = idx[idx.length - 1];
+      var n = items.length;
+      count.textContent = a === b ? a + 1 + " de " + n : b === a + 1 ? a + 1 + " e " + (b + 1) + " de " + n : a + 1 + " a " + (b + 1) + " de " + n;
+      dots.forEach(function (d, k) {
+        d.classList.toggle("is-on", vis[k]);
+      });
+      var hadFocus = doc.activeElement;
+      prev.disabled = a === 0;
+      next.disabled = b === n - 1;
+      /* o botão que ficou desativado não prende o foco */
+      if (hadFocus === prev && prev.disabled) next.focus();
+      if (hadFocus === next && next.disabled) prev.focus();
+    }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (e) {
+            vis[items.indexOf(e.target)] = e.intersectionRatio >= 0.6;
+          });
+          paint();
+        },
+        { root: track, threshold: [0, 0.6, 1] }
+      );
+      items.forEach(function (it) {
+        io.observe(it);
+      });
+    }
+    function step(d) {
+      var gap = parseFloat(getComputedStyle(track).columnGap) || 16;
+      var w = items[0].getBoundingClientRect().width + gap;
+      track.scrollBy({ left: d * w, behavior: reduceMotion.matches ? "auto" : "smooth" });
+    }
+    past.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-past-step]");
+      if (b && !b.disabled) step(+b.getAttribute("data-past-step"));
+    });
+    initCountUps(track);
+  }
+
+  /* ---------- Avaliação CSAT: os resultados anteriores ajudaram a seguir com o desafio? ----------
+     Escala de 1 a 5; a nota CSAT é a porcentagem de respostas 4 e 5. Neste protótipo, a resposta fica
+     no navegador (ci-csat) e é publicada como evento (ci:csat e dataLayer) para a análise da versão final. */
+  var CSAT_ESCALA = [
+    [1, "Nenhuma"],
+    [2, "Pouca"],
+    [3, "Média"],
+    [4, "Grande"],
+    [5, "Decisiva"],
+  ];
+  var CSAT_AJUDOU = ["Números de impacto", "Ganhos de quem participou", "Tempo até o resultado", "Depoimentos", "Casos do mesmo tema"];
+  var CSAT_FALTOU = ["Casos do mesmo tema", "Mais números", "Valores investidos", "Contato com quem participou", "Casos reais, não ilustrativos"];
+  function csatSeguir(closed) {
+    return closed
+      ? { q: "Vocês participariam de uma chamada parecida?", o: ["Sim", "Talvez", "Não"] }
+      : { q: "Sua empresa vai seguir com este desafio?", o: ["Sim, vamos enviar proposta", "Ainda estamos avaliando", "Não desta vez"] };
+  }
+  function csatHTML(c, closed) {
+    var sg = csatSeguir(closed);
+    return (
+      '<section class="csat" id="sua-opiniao" aria-labelledby="csat-t" data-csat>' +
+      '<div class="csat__head"><span class="csat__icon" aria-hidden="true"><i class="ph-light ph-chat-circle-dots"></i></span>' +
+      '<div><p class="csat__eyebrow">Sua opinião · menos de 1 minuto</p>' +
+      '<h2 class="csat__title" id="csat-t">Os resultados anteriores ajudaram na sua decisão?</h2></div></div>' +
+      '<form class="csat__form" data-csat-form novalidate>' +
+      '<fieldset class="csat__scale"><legend>Qual a importância deles para sua empresa ' + (closed ? "decidir participar de chamadas como esta" : "seguir com este desafio") + "?</legend>" +
+      '<div class="csat__opts">' +
+      CSAT_ESCALA.map(function (o) {
+        return '<label class="csat__opt"><input type="radio" name="csat-nota" value="' + o[0] + '"><span><strong>' + o[0] + "</strong>" + o[1] + "</span></label>";
+      }).join("") +
+      "</div>" +
+      '<p class="csat__ends" aria-hidden="true"><span>Nenhuma importância</span><span>Foi decisivo</span></p>' +
+      "</fieldset>" +
+      '<div class="csat__more" data-csat-more hidden>' +
+      '<fieldset class="csat__q"><legend>' + sg.q + "</legend>" +
+      '<div class="csat__pills">' +
+      sg.o
+        .map(function (o) {
+          return '<label class="csat__pill"><input type="radio" name="csat-seguir" value="' + esc(o) + '"><span>' + esc(o) + "</span></label>";
+        })
+        .join("") +
+      "</div></fieldset>" +
+      '<fieldset class="csat__q"><legend data-csat-motivos-t>O que mais ajudou?</legend><div class="csat__pills" data-csat-motivos></div></fieldset>' +
+      '<div class="csat__q"><label class="csat__label" for="csat-txt">Quer contar mais? <span>(opcional)</span></label>' +
+      '<textarea class="input csat__txt" id="csat-txt" name="csat-txt" rows="3" maxlength="400" placeholder="Ex.: queria ver mais casos de ' + esc(lower(c.tema)) + '"></textarea>' +
+      '<p class="csat__count" aria-hidden="true"><span data-csat-count>0</span> de 400</p></div>' +
+      '<div class="csat__actions"><button class="btn btn--primary btn--sm" type="submit">Enviar avaliação</button>' +
+      '<p class="csat__privacy"><i class="ph-light ph-lock-simple" aria-hidden="true"></i>Resposta anônima. Neste protótipo, ela fica só neste navegador.</p></div>' +
+      "</div>" +
+      "</form>" +
+      '<div class="csat__done" data-csat-done tabindex="-1" hidden></div>' +
+      '<p class="csat__method"><i class="ph-light ph-info" aria-hidden="true"></i>As respostas ajudam a escolher os casos mostrados. A nota CSAT é a porcentagem de respostas 4 e 5.</p>' +
+      "</section>"
+    );
+  }
+  function initCsat(host, c, closed) {
+    var box = $("[data-csat]", host);
+    if (!box) return;
+    var form = $("[data-csat-form]", box);
+    var more = $("[data-csat-more]", box);
+    var done = $("[data-csat-done]", box);
+    var motivos = $("[data-csat-motivos]", box);
+    var motivosT = $("[data-csat-motivos-t]", box);
+    var txt = $("#csat-txt", box);
+    var cnt = $("[data-csat-count]", box);
+    var all = {};
+    try {
+      all = JSON.parse(store.get("ci-csat") || "{}") || {};
+    } catch (e) {
+      all = {};
+    }
+    function nota() {
+      var r = form.querySelector('input[name="csat-nota"]:checked');
+      return r ? +r.value : 0;
+    }
+    /* "O que mais ajudou?" (4 e 5) ou "O que faltou?" (1 a 3), mantendo o que já foi marcado */
+    function paintMotivos() {
+      var good = nota() >= 4;
+      var keep = $$('input[name="csat-motivo"]:checked', motivos).map(function (i) {
+        return i.value;
+      });
+      motivosT.textContent = good ? "O que mais ajudou? (opcional)" : "O que faltou? (opcional)";
+      motivos.innerHTML = (good ? CSAT_AJUDOU : CSAT_FALTOU)
+        .map(function (o) {
+          return (
+            '<label class="csat__pill csat__pill--check"><input type="checkbox" name="csat-motivo" value="' + esc(o) + '"' + (keep.indexOf(o) !== -1 ? " checked" : "") + ">" +
+            "<span>" + esc(o) + "</span></label>"
+          );
+        })
+        .join("");
+    }
+    function openMore() {
+      if (!more.hidden) return;
+      more.hidden = false;
+      requestAnimationFrame(function () {
+        more.classList.add("is-in");
+      });
+    }
+    function showDone(r, focus) {
+      var o = CSAT_ESCALA[r.nota - 1];
+      var go = !closed && r.nota >= 4 && /^Sim/.test(r.seguir || "");
+      done.innerHTML =
+        '<span class="csat__done-icon" aria-hidden="true"><i class="ph-light ph-check"></i></span>' +
+        "<div>" +
+        '<p class="csat__done-title">Obrigado pela avaliação.</p>' +
+        '<p class="csat__done-text">Você deu <strong>' + r.nota + " de 5</strong> (" + lower(o[1]) + (r.nota === 5 ? "" : " importância") + ")" +
+        (r.seguir ? " e respondeu: " + esc(lower(r.seguir)) : "") + ".</p>" +
+        '<div class="csat__done-actions">' +
+        (go ? '<a class="btn btn--primary btn--sm" href="' + proposalHref(c) + '">Enviar proposta</a>' : "") +
+        '<button class="btn btn--secondary btn--sm" type="button" data-csat-edit>Alterar resposta</button></div>' +
+        "</div>";
+      form.hidden = true;
+      done.hidden = false;
+      box.classList.add("is-done");
+      if (focus) done.focus();
+    }
+    function prefill(r) {
+      var n = form.querySelector('input[name="csat-nota"][value="' + r.nota + '"]');
+      if (n) n.checked = true;
+      paintMotivos();
+      $$('input[name="csat-seguir"]', form).forEach(function (i) {
+        i.checked = i.value === r.seguir;
+      });
+      $$('input[name="csat-motivo"]', form).forEach(function (i) {
+        i.checked = (r.motivos || []).indexOf(i.value) !== -1;
+      });
+      txt.value = r.comentario || "";
+      cnt.textContent = txt.value.length;
+      more.hidden = false;
+      more.classList.add("is-in");
+    }
+    form.addEventListener("change", function (e) {
+      if (e.target.name === "csat-nota") {
+        paintMotivos();
+        openMore();
+      }
+    });
+    txt.addEventListener("input", function () {
+      cnt.textContent = txt.value.length;
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var n = nota();
+      if (!n) {
+        form.querySelector('input[name="csat-nota"]').focus();
+        return;
+      }
+      var seguir = form.querySelector('input[name="csat-seguir"]:checked');
+      var r = {
+        nota: n,
+        seguir: seguir ? seguir.value : "",
+        motivos: $$('input[name="csat-motivo"]:checked', form).map(function (i) {
+          return i.value;
+        }),
+        comentario: txt.value.trim(),
+        data: isoDate(new Date()),
+      };
+      all[c.id] = r;
+      store.set("ci-csat", JSON.stringify(all));
+      var past = $("[data-past]", host);
+      var detail = {
+        desafio: c.id,
+        modulo: c.modulo,
+        nota: r.nota,
+        satisfeito: r.nota >= 4,
+        seguir: r.seguir,
+        motivos: r.motivos,
+        comentario: r.comentario,
+        casosAbertos: CI.casesOpened || 0,
+        visao: past ? past.dataset.view : "",
+      };
+      try {
+        window.dispatchEvent(new CustomEvent("ci:csat", { detail: detail }));
+      } catch (err) {
+        /* navegador sem CustomEvent: segue sem o evento */
+      }
+      /* para a análise: sem o comentário livre, que pode ter dados pessoais */
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: "csat_resultados_anteriores",
+        desafio: c.id,
+        modulo: c.modulo,
+        nota: r.nota,
+        satisfeito: r.nota >= 4,
+        seguir: r.seguir,
+        motivos: r.motivos.join("|"),
+        casos_abertos: detail.casosAbertos,
+      });
+      showDone(r, true);
+    });
+    done.addEventListener("click", function (e) {
+      if (!e.target.closest("[data-csat-edit]")) return;
+      done.hidden = true;
+      form.hidden = false;
+      box.classList.remove("is-done");
+      var n = form.querySelector('input[name="csat-nota"]:checked') || form.querySelector('input[name="csat-nota"]');
+      n.focus();
+    });
+    paintMotivos();
+    if (all[c.id] && all[c.id].nota) {
+      prefill(all[c.id]);
+      showDone(all[c.id], false);
+    }
   }
 
   /* Quando um grupo tem menos de 3 desafios, o espaço vira um atalho para a lista */
@@ -1235,7 +1762,12 @@
       if (!casesHost || casesFor === state.modulo) return;
       var first = casesFor === null;
       casesFor = state.modulo;
-      casesHost.innerHTML = sortedCases(state.modulo).map(caseCardHTML).join("");
+      casesHost.innerHTML = sortedCases(state.modulo)
+        .map(function (p, i) {
+          return caseCardHTML(p, i);
+        })
+        .join("");
+      initCountUps(casesHost);
       casesHost.classList.toggle("is-new", !first);
       if (casesNote) {
         casesNote.innerHTML = state.modulo ? "Os projetos de <strong>" + esc(CI.modulos[state.modulo].nome) + "</strong> aparecem primeiro, como no filtro acima." : "";
@@ -1730,12 +2262,8 @@
       sec(5, bodyDepois) +
       sec(6, bodyPi) +
       sec(7, bodyPerguntas) +
-      sec(
-        8,
-        '<p class="prose-note">Projetos de chamadas anteriores do mesmo módulo ou tema, e o que quem participou conseguiu depois.</p>' +
-          '<div class="cases cases--two">' + relatedCases(c, 2).map(caseCardHTML).join("") + "</div>" +
-          '<p class="cases-more"><a class="link-arrow" href="desafios.html#projetos">Ver todos os projetos <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a></p>'
-      ) +
+      sec(8, pastHTML(c)) +
+      csatHTML(c, closed) +
       "</article>" +
       '<aside class="aside aside--' + s.key + '" aria-label="Prazo e inscrição" style="--p:' + progress(c) + '"><div class="shell"><div class="core" data-panel>' +
       (closed
@@ -1767,6 +2295,10 @@
         : '<div class="mobile-bar" data-mobile-bar inert>' +
           '<div class="mobile-bar__info"><strong>' + s.left + "</strong><span>Propostas até " + fmtShort(prazo) + "</span></div>" +
           '<a class="btn btn--primary btn--sm" href="' + nextUrl + '">Enviar proposta</a></div>');
+
+    /* Resultados anteriores (carrossel e visão do impacto) e a avaliação CSAT no fim */
+    initPast(host);
+    initCsat(host, c, closed);
 
     /* Checagem rápida: o resultado muda a cada resposta, sem enviar nada */
     var chk = $("[data-check]", host);

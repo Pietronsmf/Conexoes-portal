@@ -4907,7 +4907,8 @@ html:not(.js) .statement__text strong::after {
     display: none;
   }
   .detail-grid {
-    grid-template-columns: 1fr;
+    /* minmax(0, ...): o carrossel de resultados não alarga a coluna */
+    grid-template-columns: minmax(0, 1fr);
   }
   .aside {
     position: static;
@@ -5341,13 +5342,32 @@ html:not(.js) .statement__text strong::after {
   outline-offset: 3px;
 }
 .case__who {
-  font-size: 0.875rem;
-  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
   color: var(--muted);
 }
 .case__who strong {
-  font-weight: 560;
-  color: var(--ink-2);
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+/* monograma de quem executou o projeto */
+.case__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: var(--deep-icon);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 /* Impacto no cartão: o número principal de cada lado, a Petrobras e quem executou */
 .case .core {
@@ -5356,7 +5376,7 @@ html:not(.js) .statement__text strong::after {
 .impact {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: auto 0 0;
+  margin: 0;
   overflow: hidden;
   border-radius: 16px;
   background: var(--surface-sunken);
@@ -5414,11 +5434,260 @@ html:not(.js) .statement__text strong::after {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.case__foot {
+.impact__nums {
+  display: grid;
+  gap: 12px;
+}
+.impact__item {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.impact__extra {
+  display: none;
+}
+.impact__note {
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.impact__note i {
+  flex: none;
+  margin-top: 1px;
+  font-size: 1rem;
+  color: var(--accent-ink);
+}
+.impact__side--empresa .impact__note i {
+  color: var(--warn-ink);
+}
+/* Visão de um lado só (página do desafio): o lado escolhido ocupa o bloco,
+   com os dois números e o que mudou */
+[data-view="petro"] .impact__side--empresa,
+[data-view="empresa"] .impact__side--petro {
+  display: none;
+}
+[data-view="petro"] .impact,
+[data-view="empresa"] .impact {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-view="petro"] .impact__nums,
+[data-view="empresa"] .impact__nums {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+[data-view="petro"] .impact__extra,
+[data-view="empresa"] .impact__extra {
+  display: grid;
+}
+[data-view="petro"] .impact__note,
+[data-view="empresa"] .impact__note {
   display: flex;
+}
+
+/* Linha do tempo do caso, em escala: um ponto por marco, do aceite ao resultado */
+.journey {
+  display: grid;
+  gap: 8px;
+  /* linha do tempo, impacto e rodapé ficam juntos na base do cartão, alinhados entre cartões */
+  margin-top: auto;
+  padding-top: 4px;
+}
+.journey__track {
+  position: relative;
+  height: 10px;
+  margin: 0 5px;
+}
+.journey__track::before,
+.journey__fill {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+}
+.journey__track::before {
+  right: 0;
+  background: var(--line-strong);
+}
+.journey__fill {
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 1100ms var(--ease-out);
+}
+/* o trilho se preenche quando o cartão aparece */
+.case.is-pending .journey__fill {
+  transform: scaleX(0);
+}
+.journey__dot {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.journey__dot.is-last {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.journey__label {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.journey__label strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+/* por que o caso aparece neste desafio */
+.case__why {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 560;
+  color: var(--ink-2);
+}
+.case__why i {
+  flex: none;
+  font-size: 1rem;
+  color: var(--accent-ink);
+}
+
+/* ---------- Resultados anteriores no desafio: carrossel ---------- */
+.past {
+  margin-top: 22px;
+}
+.past__bar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px 20px;
+}
+.prose-section .past__stats {
+  max-width: 34ch;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.past__stats-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-ink);
+}
+.seg--sm .seg__btn {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 0.8125rem;
+}
+.past__track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 16px) / 2);
+  gap: 16px;
+  margin: 12px -6px 0;
+  padding: 8px 6px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 6px;
+  scrollbar-width: none;
+  list-style: none;
+}
+.past__track::-webkit-scrollbar {
+  display: none;
+}
+.past__item {
+  display: flex;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.past__item > .case {
+  flex: 1;
+}
+.past__nav {
+  display: flex;
+  align-items: center;
   gap: 12px;
+  margin-top: 6px;
+}
+.past__dots {
+  order: 1;
+  display: flex;
+  gap: 6px;
+}
+.past__count {
+  order: 2;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.past__btn[data-past-step="-1"] {
+  order: 3;
+  margin-left: auto;
+}
+.past__btn[data-past-step="1"] {
+  order: 4;
+}
+.past__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-strong);
+  transition:
+    width 300ms var(--ease-out),
+    background-color 300ms ease;
+}
+.past__dot.is-on {
+  width: 18px;
+  background: var(--accent);
+}
+.past__btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-size: 1.05rem;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    opacity 200ms ease,
+    transform var(--dur-press) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .past__btn:hover:not(:disabled) {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+}
+.past__btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.past__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.case__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
   font-size: 0.8125rem;
   color: var(--muted);
 }
@@ -5788,6 +6057,333 @@ html:not(.js) .statement__text strong::after {
 }
 .case-x__foot .proto-note {
   margin: 0;
+}
+/* outros casos da mesma lista, sem fechar o painel (botões ou setas do teclado) */
+.case-x__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.case-x__step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    transform var(--dur-press) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .case-x__step:hover {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+}
+.case-x__step:active {
+  transform: scale(0.94);
+}
+.case-x__pos {
+  min-width: 44px;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* ---------- Avaliação CSAT no fim do desafio ----------
+   Escala de 1 a 5 sobre a importância dos resultados anteriores; perguntas de acompanhamento
+   aparecem depois da nota; o agradecimento resume a resposta e permite alterar. */
+.csat {
+  margin-top: 56px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-sm);
+}
+.csat__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.csat__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--deep);
+  color: var(--deep-icon);
+  font-size: 1.35rem;
+}
+.csat__eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 560;
+  color: var(--muted);
+}
+.csat__title {
+  margin-top: 2px;
+  font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+}
+.csat fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.csat__form {
+  margin-top: 22px;
+}
+.csat legend,
+.csat__label {
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 560;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.csat__opts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.csat__opt,
+.csat__pill {
+  position: relative;
+  display: flex;
+}
+.csat__opt input,
+.csat__pill input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.csat__opt span {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 10px 4px;
+  border-radius: 16px;
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink-2);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease,
+    transform var(--dur-press) var(--ease-out);
+}
+.csat__opt strong {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .csat__opt input:hover + span {
+    background: var(--accent-soft);
+  }
+  .csat__pill input:hover + span {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+}
+.csat__opt input:active + span {
+  transform: scale(0.97);
+}
+.csat__opt input:checked + span {
+  background: var(--accent);
+  box-shadow: 0 8px 18px -10px hsl(var(--accent-shadow) / 0.7);
+  color: var(--on-accent);
+}
+.csat__opt input:checked + span strong {
+  color: var(--on-accent);
+}
+.csat__opt input:focus-visible + span,
+.csat__pill input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.csat__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.csat__more {
+  display: grid;
+  gap: 20px;
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 320ms ease,
+    transform 420ms var(--ease-out);
+}
+.csat__more.is-in {
+  opacity: 1;
+  transform: none;
+}
+.csat__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.csat__pill span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.875rem;
+  font-weight: 520;
+  color: var(--ink-2);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease;
+}
+.csat__pill input:checked + span {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent-ink);
+}
+/* motivos marcados ganham um visto */
+.csat__pill--check input:checked + span::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -3px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.csat__label span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.csat__txt {
+  display: block;
+  height: auto;
+  min-height: 92px;
+  margin-top: 10px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.csat__count {
+  margin-top: 6px;
+  text-align: right;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.csat__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.csat__privacy,
+.csat__method {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.csat__privacy i,
+.csat__method i {
+  flex: none;
+  margin-top: 2px;
+}
+.csat__done {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+}
+.csat__done:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.csat__done-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.2rem;
+}
+.csat__done-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.csat__done-text {
+  margin-top: 2px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.csat__done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.csat__method {
+  display: flex;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 380px) {
+  .csat__opts {
+    gap: 6px;
+  }
+  .csat__opt span {
+    padding-inline: 2px;
+    font-size: 0.6875rem;
+  }
 }
 
 /* ---------- Assistente de dúvidas ---------- */
@@ -6179,6 +6775,27 @@ html:not(.js) .statement__text strong::after {
   .case-x__sides,
   .case-x__grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* um cartão por vez: alturas iguais, com o espaço livre acima do rodapé */
+  .past__track {
+    grid-auto-columns: 86%;
+    gap: 12px;
+  }
+  .past .journey {
+    margin-top: 0;
+    padding-top: 0;
+  }
+  .past .case__foot {
+    margin-top: auto;
+  }
+  .past__bar .seg {
+    width: 100%;
+  }
+  .csat__opt span {
+    min-height: 64px;
+  }
+  .csat__opt strong {
+    font-size: 1.1875rem;
   }
   .case-x__path li {
     grid-template-columns: minmax(0, 1fr);
