@@ -127,11 +127,14 @@
     return (
       '<article class="card card--' + s.key + ' is-new" style="--i:' + (i || 0) + ";--p:" + progress(c) + '">' +
       '<div class="shell"><div class="core">' +
+      '<div class="chead">' +
+      coverHTML("assets/media/desafios/" + c.id + ".webp", (c.foco == null ? 50 : c.foco) + "% 50%", 1200, 800) +
       '<div class="card__top">' +
       '<span class="card__module"><span class="card__icon"><i class="ph-light ph-' + m.icone + '" aria-hidden="true"></i></span>' + esc(m.nome) + "</span>" +
       '<span class="status status--' + s.key + '">' + s.label + "</span>" +
       "</div>" +
       '<h3 class="card__title"><a href="desafio.html?id=' + encodeURIComponent(c.id) + '">' + esc(c.titulo) + "</a></h3>" +
+      "</div>" +
       '<p class="card__summary">' + esc(c.resumo) + "</p>" +
       '<div class="card__tags"><span class="tag">' + esc(c.area) + '</span><span class="tag">' + esc(c.tema) + "</span></div>" +
       '<div class="card__foot">' + when +
@@ -383,6 +386,65 @@
     );
   }
 
+  /* Foto ilustrativa do cartão: decorativa (o título já diz do que se trata) */
+  function coverHTML(src, pos, w, h) {
+    return (
+      '<div class="cover" aria-hidden="true"><img src="' + src + '" alt="" width="' + w + '" height="' + h + '" loading="lazy" decoding="async"' +
+      ' style="object-position:' + pos + '"></div>'
+    );
+  }
+
+  /* ---------- Protótipo: estilo das imagens dos cartões, para escolher entre alternativas ----------
+     foto: foto no topo · duotone: foto nas cores do site · titulo: capa com o título sobre a foto ·
+     mini: miniatura ao lado do título. Escolha por ?capa=..., lembrada no navegador. */
+  var CAPAS = [
+    ["foto", "Foto"],
+    ["duotone", "Duotone"],
+    ["titulo", "Capa"],
+    ["mini", "Miniatura"],
+  ];
+  function initCapa() {
+    var ok = CAPAS.map(function (c) {
+      return c[0];
+    });
+    var q = new URLSearchParams(location.search).get("capa");
+    var v = ok.indexOf(q) !== -1 ? q : store.get("ci-capa");
+    if (ok.indexOf(v) === -1) v = "foto";
+    root.dataset.capa = v;
+    var page = doc.body.getAttribute("data-page");
+    if (page !== "desafio" && page !== "desafios") return;
+    var box = doc.createElement("div");
+    box.className = "capa-pick";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Protótipo: estilo das imagens dos cartões");
+    box.innerHTML =
+      '<span class="capa-pick__label">Imagens</span>' +
+      CAPAS.map(function (c, k) {
+        return (
+          '<button type="button" data-capa-opt="' + c[0] + '" aria-pressed="' + (c[0] === v) + '">' +
+          '<span class="capa-pick__key" aria-hidden="true">' + "ABCD".charAt(k) + "</span>" + '<span class="capa-pick__name">' + c[1] + "</span></button>"
+        );
+      }).join("");
+    doc.body.appendChild(box);
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-capa-opt]");
+      if (!b) return;
+      var nv = b.getAttribute("data-capa-opt");
+      var apply = function () {
+        root.dataset.capa = nv;
+      };
+      if (doc.startViewTransition && !reduceMotion.matches) doc.startViewTransition(apply);
+      else apply();
+      store.set("ci-capa", nv);
+      $$("[data-capa-opt]", box).forEach(function (x) {
+        x.setAttribute("aria-pressed", String(x === b));
+      });
+      var u = new URL(location.href);
+      u.searchParams.set("capa", nv);
+      history.replaceState(null, "", u);
+    });
+  }
+
   /* opts.why: por que o caso aparece (carrossel da página do desafio) */
   function caseCardHTML(p, i, opts) {
     var m = CI.modulos[p.modulo];
@@ -390,11 +452,14 @@
     return (
       '<article class="case case--' + p.etapa + '" style="--i:' + (i || 0) + '">' +
       '<div class="shell"><div class="core">' +
+      '<div class="chead">' +
+      coverHTML("assets/media/projetos/" + p.id + ".webp", "50% 50%", 960, 600) +
       '<div class="card__top">' +
       '<span class="card__module"><span class="card__icon"><i class="ph-light ph-' + m.icone + '" aria-hidden="true"></i></span>' + esc(m.nome) + "</span>" +
       '<span class="case__stage case__stage--' + p.etapa + '">' + esc(CI.etapas[p.etapa]) + "</span>" +
       "</div>" +
       '<h3 class="case__title"><button type="button" data-case="' + esc(p.id) + '" aria-haspopup="dialog">' + esc(p.titulo) + "</button></h3>" +
+      "</div>" +
       '<p class="case__who"><span class="case__avatar" aria-hidden="true">' + esc(initials(p.empresa)) + "</span>" +
       "<span><strong>" + esc(p.empresa) + "</strong><span>" + esc(p.perfil) + (opts.why ? " · " + p.ano : "") + "</span></span></p>" +
       journeyHTML(p) +
@@ -441,6 +506,7 @@
     }
     return (
       '<div class="case-x__bar"><button class="case-x__close" type="button" data-case-close aria-label="Fechar"><i class="ph-light ph-x" aria-hidden="true"></i></button></div>' +
+      '<div class="case-x__cover cover" aria-hidden="true"><img src="assets/media/projetos/' + p.id + '.webp" alt="" width="960" height="600" decoding="async"></div>' +
       '<header class="case-x__head">' +
       '<div class="case-x__meta"><span class="card__module"><span class="card__icon"><i class="ph-light ph-' + m.icone + '" aria-hidden="true"></i></span>' + esc(m.nome) + "</span>" +
       '<span class="case__stage case__stage--' + p.etapa + '">' + esc(CI.etapas[p.etapa]) + "</span></div>" +
@@ -2608,6 +2674,7 @@
 
   /* ---------- Início ---------- */
   function init() {
+    initCapa();
     initCases();
     initNav();
     initFontSize();

@@ -39,6 +39,7 @@ Depois abra `http://localhost:8000`.
 - Chamada encerrada: o cartão mostra a etapa atual, por exemplo [`desafio.html?id=gemeo-digital-compressores`](desafio.html?id=gemeo-digital-compressores).
 - Assistente: "Tire suas dúvidas" (ou "Perguntar ao assistente", na página do desafio). Experimente "quem fica com a propriedade intelectual?" ou "como as propostas são avaliadas?".
 - Resultados anteriores (página do desafio): passe o carrossel com as setas, troque a visão em "Os dois lados, Petrobras, Quem participou" e abra um caso; dentro do painel, use "anterior" e "próximo" ou as setas do teclado.
+- Estilo das imagens dos cartões (protótipo): na lista de desafios e na página do desafio, o seletor "Imagens", no canto inferior esquerdo, troca entre A (foto no topo), B (duotone nas cores do site), C (capa com o título sobre a foto) e D (miniatura). Também por endereço: `?capa=foto`, `duotone`, `titulo` ou `mini`.
 - Avaliação CSAT: no fim de cada desafio, escolha uma nota de 1 a 5 e envie. A resposta fica neste navegador; para responder de novo do zero, apague a chave `ci-csat` do armazenamento local ou use "Alterar resposta".
 - Cadastro direto: [`entrar.html?aba=cadastro`](entrar.html?aba=cadastro).
 - Tema: o site é sempre claro, mesmo com o sistema em modo escuro.
@@ -104,6 +105,18 @@ Cada desafio também tem a sua foto (`assets/media/desafios/<id>.webp`), usada n
 | Sensoriamento por fibra óptica | [Close-Up Shot of a Green and Blue Fiber Optic](https://www.pexels.com/photo/close-up-shot-of-a-green-and-blue-fiber-optic-12932191/) | Atlantic Ambience |
 
 Na versão final, o ideal é trocar essas fotos por imagens do banco da Petrobras (CENPES, plataformas, refinarias).
+
+Os projetos de chamadas anteriores também têm foto (`assets/media/projetos/<id>.webp`), usada no cartão e no painel do caso. Também são do Pexels; o autor aparece quando foi possível confirmá-lo:
+
+| Projeto | Foto | Autor |
+| --- | --- | --- |
+| Drones em faixas de dutos | [Aerial View of an Industrial Zone](https://www.pexels.com/photo/aerial-view-of-an-industrial-zone-9407367/) | na página da foto |
+| Manutenção preditiva de bombas | [Men and Women Sitting in front of Computers and a Large Screen](https://www.pexels.com/photo/men-and-women-sitting-in-front-of-computers-and-a-large-screen-19317897/) | na página da foto |
+| Revestimento para reparo de dutos | [Worker Spray Painting Industrial Metal Structure](https://www.pexels.com/photo/worker-spray-painting-industrial-metal-structure-36184247/) | Full Blown Coatings |
+| IA para interpretação sísmica | [Scientist Looking at a Screen](https://www.pexels.com/photo/scientist-looking-at-a-screen-9574565/) | na página da foto |
+| Sensor de espessura sem fio | [Pressure Gauge on Industrial Pipe System](https://www.pexels.com/photo/pressure-gauge-on-industrial-pipe-system-39317578/) | Kamil Čičila |
+| Gestão de emissões fugitivas | [Industrial Refinery at Twilight in Rotterdam](https://www.pexels.com/photo/industrial-refinery-at-twilight-in-rotterdam-32399141/) | na página da foto |
+| Separador de água e óleo | [Industrial Workers Inspecting Steel Coils in Factory](https://www.pexels.com/photo/industrial-workers-inspecting-steel-coils-in-factory-32845682/) | Sergey Sergeev |
 
 O logo oficial vem do Wikimedia Commons. A origem e as regras de uso estão em [`assets/brand/README.md`](assets/brand/README.md).
 

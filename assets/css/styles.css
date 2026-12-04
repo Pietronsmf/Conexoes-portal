@@ -6386,6 +6386,251 @@ html:not(.js) .statement__text strong::after {
   }
 }
 
+/* ---------- Fotos ilustrativas nos cartões (desafios e projetos anteriores) ----------
+   Quatro estilos para escolher, em html[data-capa]: foto no topo (padrão), duotone nas cores
+   do site, capa com o título sobre a foto e miniatura ao lado do título. A foto, o topo e o
+   título ficam juntos em .chead; o resto do cartão não muda. */
+.chead {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+.cover {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-sunken);
+}
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms var(--ease-out);
+}
+/* A. foto no topo, recuada da borda, com cantos próprios */
+.chead .cover {
+  margin: -12px -12px 2px;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--r-core) - 8px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .case:hover .chead .cover img,
+  .card:hover .chead .cover img {
+    transform: scale(1.04);
+  }
+}
+/* chamada encerrada: a foto perde parte da cor */
+.card--encerrado .cover img {
+  filter: grayscale(0.7);
+}
+
+/* B. duotone: sombras na cor profunda do site, luzes num tom claro do acento */
+[data-capa="duotone"] .cover {
+  isolation: isolate;
+  background: color-mix(in oklab, var(--accent) 42%, #ffffff);
+}
+[data-capa="duotone"] .cover img {
+  filter: grayscale(1) contrast(1.1) brightness(1.06);
+  mix-blend-mode: multiply;
+}
+[data-capa="duotone"] .cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--deep);
+  mix-blend-mode: lighten;
+  pointer-events: none;
+}
+
+/* C. capa: a foto ocupa o alto do cartão, de borda a borda, com o topo e o título por cima */
+[data-capa="titulo"] .chead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: -22px -22px 4px;
+  border-radius: var(--r-core) var(--r-core) 0 0;
+  overflow: hidden;
+}
+[data-capa="titulo"] .chead > * {
+  grid-area: 1 / 1;
+}
+[data-capa="titulo"] .chead .cover {
+  min-height: 216px;
+  margin: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+[data-capa="titulo"] .chead .cover img {
+  position: absolute;
+  inset: 0;
+}
+[data-capa="titulo"] .chead .cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--scrim) / 0.55) 0%,
+    rgb(var(--scrim) / 0.06) 32%,
+    rgb(var(--scrim) / 0.3) 56%,
+    rgb(var(--scrim) / 0.9) 100%
+  );
+}
+[data-capa="titulo"] .chead .card__top {
+  z-index: 2;
+  align-self: start;
+  padding: 18px 20px 0;
+}
+[data-capa="titulo"] .chead .card__module {
+  color: #ffffff;
+}
+[data-capa="titulo"] .chead .card__icon {
+  background: rgb(255 255 255 / 0.18);
+  color: #ffffff;
+}
+[data-capa="titulo"] .chead .case__title,
+[data-capa="titulo"] .chead .card__title {
+  z-index: 2;
+  align-self: end;
+  margin: 0;
+  padding: 64px 22px 18px;
+  color: #ffffff;
+  text-shadow: 0 1px 14px rgb(var(--scrim) / 0.45);
+}
+[data-capa="titulo"] .chead .case__title button,
+[data-capa="titulo"] .chead .card__title a {
+  color: inherit;
+}
+
+/* D. miniatura: foto quadrada pequena ao lado do título */
+[data-capa="mini"] .chead {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: center;
+}
+[data-capa="mini"] .chead .card__top {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+[data-capa="mini"] .chead .cover {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  aspect-ratio: 1;
+  border-radius: 16px;
+}
+[data-capa="mini"] .chead .case__title,
+[data-capa="mini"] .chead .card__title {
+  grid-column: 2;
+  grid-row: 2;
+  margin-top: 0;
+}
+
+/* foto do caso no topo do painel */
+.case-x__cover {
+  height: clamp(140px, 24vw, 230px);
+  border-radius: var(--r-shell) var(--r-shell) 0 0;
+}
+
+/* Protótipo: seletor do estilo das imagens (some quando o estilo for escolhido) */
+.capa-pick {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: var(--z-assist);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: var(--r-pill);
+  background: var(--deep);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    var(--shadow-lg);
+  transition: bottom 420ms var(--ease-drawer);
+}
+.mobile-bar-on .capa-pick {
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 68px);
+}
+.capa-pick__label {
+  padding: 0 8px 0 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--on-deep-2);
+}
+.capa-pick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 6px;
+  border-radius: var(--r-pill);
+  font-size: 0.8125rem;
+  font-weight: 560;
+  color: var(--on-deep);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.capa-pick__key {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+@media (hover: hover) and (pointer: fine) {
+  .capa-pick button:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+.capa-pick button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--deep);
+}
+.capa-pick button[aria-pressed="true"] .capa-pick__key {
+  background: var(--deep);
+  color: #ffffff;
+}
+.capa-pick button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+@media (max-width: 639px) {
+  .capa-pick__label {
+    display: none;
+  }
+  .capa-pick button {
+    padding: 0 4px;
+  }
+  .capa-pick__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .capa-pick__key {
+    width: 28px;
+    height: 28px;
+    font-size: 0.75rem;
+  }
+}
+@media print {
+  .capa-pick {
+    display: none;
+  }
+}
+
 /* ---------- Assistente de dúvidas ---------- */
 .assist {
   position: fixed;
