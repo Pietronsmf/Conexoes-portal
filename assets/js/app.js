@@ -2013,13 +2013,13 @@
     var secs = [
       ["desafio", "O desafio"],
       ["recebe", "O que você recebe"],
+      ["resultados", "Resultados anteriores"],
       ["participar", "Quem pode participar"],
       ["como", "Como participar"],
       ["avaliacao", "Como avaliamos"],
       ["depois", "Depois do envio"],
       ["pi", "Propriedade intelectual"],
       ["perguntas", "Perguntas e respostas"],
-      ["resultados", "Resultados anteriores"],
     ];
     function sec(i, body) {
       var id = secs[i][0];
@@ -2271,13 +2271,13 @@
       '<article class="prose">' +
       sec(0, bodyDesafio) +
       sec(1, bodyRecebe) +
-      sec(2, bodyParticipar) +
-      sec(3, bodyComo) +
-      sec(4, bodyAvaliacao) +
-      sec(5, bodyDepois) +
-      sec(6, bodyPi) +
-      sec(7, bodyPerguntas) +
-      sec(8, pastHTML(c)) +
+      sec(2, pastHTML(c)) +
+      sec(3, bodyParticipar) +
+      sec(4, bodyComo) +
+      sec(5, bodyAvaliacao) +
+      sec(6, bodyDepois) +
+      sec(7, bodyPi) +
+      sec(8, bodyPerguntas) +
       csatHTML(c, closed) +
       "</article>" +
       '<aside class="aside aside--' + s.key + '" aria-label="Prazo e inscrição" style="--p:' + progress(c) + '"><div class="shell"><div class="core" data-panel>' +
