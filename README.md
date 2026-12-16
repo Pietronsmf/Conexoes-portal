@@ -22,7 +22,7 @@ Depois abra `http://localhost:8000`.
 | --- | --- | --- |
 | Início | `index.html` | Hero com vídeo escurecido no padrão petrobras.com.br, busca e números sobre o mar que continua do hero, módulos em cards no padrão Petrobras, vitrine escura de desafios com uma foto para cada um, no estilo do petrobras.com.br, jornada, temas, dúvidas e avisos por e-mail com escolha de temas e prévia do aviso |
 | Desafios | `desafios.html` | Busca, filtros por módulo e área, ordenação, só abertos ou todos; projetos de chamadas anteriores com o retorno de cada um |
-| Detalhe | `desafio.html?id=…` | Topo com a foto do desafio e os dados que mais importam (valor, duração, maturidade); cartão de prazo fixo com resultado previsto e atalho para os resultados; página enxuta: o desafio, resultados anteriores num anel de fotos visto por dentro (as das pontas maiores) e avaliação CSAT no fim; "Outros desafios abertos" |
+| Detalhe | `desafio.html?id=…` | Topo com a foto do desafio e os dados que mais importam (valor, duração, maturidade); cartão de prazo fixo com resultado previsto e atalho para os resultados; página enxuta: o desafio, resultados anteriores num anel de fotos visto por dentro (as das pontas maiores) e avaliação CSAT no fim |
 | Entrar | `entrar.html` | Login e cadastro com validação (CNPJ numérico e alfanumérico) |
 | 404 | `404.html` | Página não encontrada |
 
