@@ -591,7 +591,7 @@
 
   /* ---------- Resultados anteriores no desafio: anel de projetos ----------
      As fotos ficam na parede de um cilindro, vistas de dentro: as das pontas chegam mais perto e
-     parecem um pouco maiores. Todos os casos, do mais parecido com o desafio ao menos parecido; o do
+     parecem um pouco maiores. O cartão do centro avança e fica em destaque. Todos os casos, do mais parecido com o desafio ao menos parecido; o do
      centro mostra o principal número para a Petrobras e para quem participou, e abre o caso completo. */
   function orbitHTML(c) {
     var list = relatedCases(c, (CI.projetos || []).length);
@@ -699,13 +699,16 @@
       var w = Math.round(small ? Math.min(210, Math.max(150, W * 0.44)) : Math.min(240, Math.max(170, W * 0.15)));
       var h = Math.round(w * 1.3);
       var a = ((small ? 21 : 17) * Math.PI) / 180;
-      var s = w * 1.1;
+      var s = w * 1.16;
       var R = s / a;
-      geo = { a: a, R: R, s: s };
+      var P = R * 1.25;
+      /* o cartão do centro avança em direção a quem vê e fica cerca de 45% maior, em destaque;
+         os vizinhos se afastam para abrir espaço */
+      geo = { a: a, R: R, s: s, lift: P * (1 - 1 / 1.45), push: w * (small ? 0.18 : 0.28) };
       box.style.setProperty("--ow", w + "px");
       box.style.setProperty("--oh", h + "px");
       /* o observador fica um pouco atrás do centro do cilindro: as pontas crescem sem exagero */
-      stage.style.perspective = Math.round(R * 1.25) + "px";
+      stage.style.perspective = Math.round(P) + "px";
       render();
     }
     function render() {
@@ -713,8 +716,9 @@
       items.forEach(function (it, k) {
         var d = wrap(k - pos);
         var t = d * geo.a;
-        var x = geo.R * Math.sin(t);
-        var z = geo.R * (1 - Math.cos(t));
+        var near = Math.min(1, Math.abs(d));
+        var x = geo.R * Math.sin(t) + (d < 0 ? -1 : 1) * geo.push * near;
+        var z = geo.R * (1 - Math.cos(t)) + geo.lift * (1 - near);
         /* o cartão que dá a volta pela borda troca de lado sem atravessar o anel */
         if (Math.abs(d - last[k]) > n / 2) {
           it.classList.add("is-jump");
@@ -728,6 +732,8 @@
         it.style.transform = "translate3d(" + x.toFixed(1) + "px, 0, " + z.toFixed(1) + "px) rotateY(" + ((-t * 180) / Math.PI).toFixed(2) + "deg)";
         it.style.zIndex = String(10 - Math.round(Math.abs(d)));
         it.classList.toggle("is-far", Math.abs(d) > 3.2);
+        /* destaque acompanha o cartão mais perto do centro, também ao arrastar */
+        it.classList.toggle("is-active", Math.abs(d) < 0.5);
       });
     }
     function swapInfo(p) {
@@ -748,9 +754,8 @@
         var first = active === -1;
         active = k;
         var p = caseById(ids[k]);
-        items.forEach(function (it, j) {
-          it.classList.toggle("is-active", j === k);
-          cards[j].tabIndex = j === k ? 0 : -1;
+        cards.forEach(function (cd, j) {
+          cd.tabIndex = j === k ? 0 : -1;
         });
         count.textContent = k + 1 + " de " + n;
         swapInfo(p);
