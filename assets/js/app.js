@@ -188,22 +188,6 @@
     });
   }
 
-  /* Página do desafio: "Outros desafios abertos" no formato da vitrine da home */
-  function relatedShowcaseHTML(list) {
-    return (
-      '<section class="showcase showcase--related" aria-labelledby="rel-title">' +
-      '<div class="showcase__bg" aria-hidden="true"><div class="showcase__sticky">' +
-      '<img class="showcase__photo" src="assets/media/vitrine-1920.webp" srcset="assets/media/vitrine-1080.webp 1080w, assets/media/vitrine-1920.webp 1920w" sizes="100vw" alt="" width="1920" height="1280" loading="lazy" decoding="async">' +
-      "</div></div>" +
-      '<div class="showcase__inner"><div class="container">' +
-      '<header class="showcase__head"><h2 class="title-xl" id="rel-title">Outros desafios abertos</h2>' +
-      '<div class="showcase__intro"><p>Chamadas do mesmo módulo aparecem primeiro; depois, os prazos mais próximos. Leia o desafio, confira o prazo e envie a sua proposta pelo portal.</p></div></header>' +
-      '<ul class="sgrid">' + list.map(photoCardHTML).join("") + "</ul>" +
-      '<div class="showcase__foot"><a class="btn-outline" href="desafios.html">Ver todos os desafios <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a></div>' +
-      "</div></div></section>"
-    );
-  }
-
   /* ---------- Projetos de chamadas anteriores: o retorno de quem participou ---------- */
   function caseById(id) {
     return (CI.projetos || []).find(function (p) {
@@ -536,6 +520,7 @@
     if (btn) btn.focus();
     var live = caseDlg.querySelector("[data-case-live]");
     if (live) live.textContent = "Caso " + (j + 1) + " de " + L.length + ": " + p.titulo;
+    doc.dispatchEvent(new CustomEvent("ci:case-step", { detail: { id: p.id, list: L } }));
     /* ao fechar, o foco volta ao cartão do último caso visto */
     if (caseDlg._scope) {
       var card = caseDlg._scope.querySelector('[data-case="' + p.id + '"]');
@@ -604,136 +589,296 @@
     });
   }
 
-  /* ---------- Resultados anteriores no desafio: carrossel de casos ----------
-     Todos os casos, do mais parecido com o desafio ao menos parecido, com o motivo de cada um.
-     O seletor "Ver o impacto para" mostra os dois lados ou só um, com mais números. */
-  function pastHTML(c) {
+  /* ---------- Resultados anteriores no desafio: anel de projetos ----------
+     As fotos ficam na parede de um cilindro, vistas de dentro: as das pontas chegam mais perto e
+     parecem um pouco maiores. Todos os casos, do mais parecido com o desafio ao menos parecido; o do
+     centro mostra o principal número para a Petrobras e para quem participou, e abre o caso completo. */
+  function orbitHTML(c) {
     var list = relatedCases(c, (CI.projetos || []).length);
     var done = list.filter(function (p) {
       return p.etapa !== "qualificacao";
     }).length;
     return (
-      '<p class="prose-note">Projetos de chamadas anteriores, dos mais parecidos com este desafio aos menos parecidos, e o que cada um trouxe para a Petrobras e para quem participou.</p>' +
-      '<div class="past" data-past data-view="ambos">' +
-      '<div class="past__bar">' +
-      '<p class="past__stats"><span class="past__stats-num">' + done + " de " + list.length + "</span> já viraram contrato, operação ou licença. Casos ilustrativos.</p>" +
-      '<div class="seg seg--sm" data-seg-impacto role="group" aria-label="Ver o impacto para">' +
-      '<div class="seg__inner"><div class="seg__track">' +
-      '<button class="seg__btn" type="button" data-value="ambos" aria-pressed="true">Os dois lados</button>' +
-      '<button class="seg__btn" type="button" data-value="petro" aria-pressed="false">Petrobras</button>' +
-      '<button class="seg__btn" type="button" data-value="empresa" aria-pressed="false">Quem participou</button>' +
-      '</div><div class="seg__active" aria-hidden="true"></div></div></div>' +
+      '<div class="container orbit__head">' +
+      '<h2 class="title-lg prose-title" id="resultados-t">Resultados anteriores</h2>' +
+      '<p class="orbit__lead">Projetos de chamadas anteriores, do mais parecido com este desafio ao menos parecido, e o que cada um trouxe para a Petrobras e para quem participou.</p>' +
+      '<p class="orbit__stat"><strong>' + done + " de " + list.length + "</strong> já viraram contrato, operação ou licença. Casos ilustrativos.</p>" +
       "</div>" +
-      '<ul class="past__track" id="past-track" data-case-scope aria-label="Projetos anteriores">' +
-      list
-        .map(function (p, i) {
-          return '<li class="past__item">' + caseCardHTML(p, i, { why: caseWhy(c, p) }) + "</li>";
-        })
-        .join("") +
-      "</ul>" +
-      '<div class="past__nav">' +
-      '<button class="past__btn" type="button" data-past-step="-1" aria-controls="past-track" aria-label="Projetos anteriores na lista" disabled><i class="ph-light ph-arrow-left" aria-hidden="true"></i></button>' +
-      '<span class="past__dots" aria-hidden="true">' +
+      '<div class="orbit" data-orbit role="region" aria-roledescription="carrossel" aria-label="Projetos anteriores">' +
+      '<div class="orbit__stage" data-orbit-stage>' +
+      '<ul class="orbit__ring">' +
       list
         .map(function (p, k) {
-          return '<span class="past__dot' + (k < 2 ? " is-on" : "") + '"></span>';
+          return (
+            '<li class="orbit__item" data-id="' + esc(p.id) + '">' +
+            '<button class="orbit__card" type="button" tabindex="-1" aria-label="Projeto ' + (k + 1) + " de " + list.length + ": " + esc(p.titulo) + '">' +
+            '<img src="assets/media/projetos/' + p.id + '.webp" alt="" width="960" height="600" loading="lazy" decoding="async" draggable="false">' +
+            '<span class="orbit__cap" aria-hidden="true"><span class="orbit__cap-title">' + esc(p.titulo) + "</span>" +
+            '<span class="orbit__cap-who">' + esc(p.empresa) + " · " + p.ano + "</span></span>" +
+            "</button></li>"
+          );
         })
         .join("") +
-      "</span>" +
-      '<span class="past__count" data-past-count>1 e 2 de ' + list.length + "</span>" +
-      '<button class="past__btn" type="button" data-past-step="1" aria-controls="past-track" aria-label="Próximos projetos na lista"><i class="ph-light ph-arrow-right" aria-hidden="true"></i></button>' +
+      "</ul></div>" +
+      '<div class="container"><div class="orbit__panel">' +
+      '<div class="orbit__nav">' +
+      '<button class="orbit__btn" type="button" data-orbit-step="-1" aria-label="Projeto anterior"><i class="ph-light ph-arrow-left" aria-hidden="true"></i></button>' +
+      '<span class="orbit__count" data-orbit-count aria-hidden="true">1 de ' + list.length + "</span>" +
+      '<button class="orbit__btn" type="button" data-orbit-step="1" aria-label="Próximo projeto"><i class="ph-light ph-arrow-right" aria-hidden="true"></i></button>' +
       "</div>" +
+      '<div class="orbit__info" data-orbit-info></div>' +
+      '<div class="orbit__actions">' +
+      '<button class="btn btn--secondary btn--sm" type="button" data-orbit-open aria-haspopup="dialog"><i class="ph-light ph-arrows-out-simple" aria-hidden="true"></i><span class="btn__label">Ver o impacto completo</span></button>' +
+      '<a class="link-arrow" href="desafios.html#projetos">Ver todos na lista de desafios <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a>' +
       "</div>" +
-      '<p class="cases-more"><a class="link-arrow" href="desafios.html#projetos">Ver todos na lista de desafios <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a></p>'
+      '<p class="visually-hidden" aria-live="polite" data-orbit-live></p>' +
+      "</div></div>" +
+      "</div>"
     );
   }
 
-  function initPast(host) {
-    var past = $("[data-past]", host);
-    if (!past) return;
-    var track = $(".past__track", past);
-    var items = $$(".past__item", track);
-    var dots = $$(".past__dot", past);
-    var count = $("[data-past-count]", past);
-    var prev = $('[data-past-step="-1"]', past);
-    var next = $('[data-past-step="1"]', past);
-
-    /* Ver o impacto para: os dois lados, Petrobras ou quem participou (lembrado no navegador) */
-    var saved = store.get("ci-impacto-visao");
-    var view = saved === "petro" || saved === "empresa" ? saved : "ambos";
-    past.dataset.view = view;
-    var segEl = $("[data-seg-impacto]", past);
-    if (segEl) {
-      var seg = createSeg(segEl, {
-        onChange: function (v) {
-          var apply = function () {
-            past.dataset.view = v;
-          };
-          if (doc.startViewTransition && !reduceMotion.matches) doc.startViewTransition(apply);
-          else apply();
-          store.set("ci-impacto-visao", v);
-          /* os números do lado escolhido sobem de novo */
-          setTimeout(function () {
-            items.forEach(function (it, k) {
-              if (!vis[k]) return;
-              $$("[data-countup]", it).forEach(function (n) {
-                if (n.offsetParent !== null) animateCount(n);
-              });
-            });
-          }, 60);
-        },
-      });
-      seg.setValue(view, false);
+  /* O caso do centro: etapa, por que aparece, quem fez e o principal número de cada lado */
+  function orbitInfoHTML(c, p) {
+    var side = caseSide(p);
+    function stat(cls, icon, who, mt) {
+      return (
+        '<div class="orbit__side orbit__side--' + cls + '"><dt><i class="ph-light ph-' + icon + '" aria-hidden="true"></i>' + who + "</dt>" +
+        "<dd><strong>" + numHTML(mt[0]) + "</strong>" + esc(mt[1]) + "</dd></div>"
+      );
     }
+    return (
+      '<div class="orbit__meta"><span class="case__stage case__stage--' + p.etapa + '">' + esc(CI.etapas[p.etapa]) + "</span>" +
+      '<span class="orbit__why"><i class="ph-light ph-intersect" aria-hidden="true"></i>' + esc(caseWhy(c, p)) + "</span></div>" +
+      '<h3 class="orbit__title">' + esc(p.titulo) + "</h3>" +
+      '<p class="orbit__who">' + esc(p.empresa) + " · " + esc(p.perfil) + " · chamada de " + p.ano + "</p>" +
+      '<dl class="orbit__nums">' +
+      stat("petro", "factory", "Para a Petrobras", p.impacto.petrobras[0]) +
+      stat("empresa", side.icone, side.rotulo, p.impacto.empresa[0]) +
+      "</dl>"
+    );
+  }
 
-    /* Carrossel: só IntersectionObserver para saber quais cartões estão à vista */
-    var vis = items.map(function (it, k) {
-      return k < 2;
+  function initOrbit(host, c) {
+    var box = $("[data-orbit]", host);
+    if (!box) return;
+    var stage = $("[data-orbit-stage]", box);
+    var items = $$(".orbit__item", box);
+    var cards = items.map(function (it) {
+      return $(".orbit__card", it);
     });
-    function paint() {
-      var idx = [];
-      vis.forEach(function (v, k) {
-        if (v) idx.push(k);
-      });
-      if (!idx.length) return;
-      var a = idx[0];
-      var b = idx[idx.length - 1];
-      var n = items.length;
-      count.textContent = a === b ? a + 1 + " de " + n : b === a + 1 ? a + 1 + " e " + (b + 1) + " de " + n : a + 1 + " a " + (b + 1) + " de " + n;
-      dots.forEach(function (d, k) {
-        d.classList.toggle("is-on", vis[k]);
-      });
-      var hadFocus = doc.activeElement;
-      prev.disabled = a === 0;
-      next.disabled = b === n - 1;
-      /* o botão que ficou desativado não prende o foco */
-      if (hadFocus === prev && prev.disabled) next.focus();
-      if (hadFocus === next && next.disabled) prev.focus();
+    var ids = items.map(function (it) {
+      return it.getAttribute("data-id");
+    });
+    var info = $("[data-orbit-info]", box);
+    var count = $("[data-orbit-count]", box);
+    var live = $("[data-orbit-live]", box);
+    var openBtn = $("[data-orbit-open]", box);
+    var n = items.length;
+    var pos = 0; /* posição contínua: o índice que está no centro */
+    var active = -1;
+    var seen = false;
+    var geo = null;
+    var last = items.map(function () {
+      return 0;
+    });
+    if (!n) return;
+
+    function mod(k) {
+      return ((k % n) + n) % n;
     }
-    if ("IntersectionObserver" in window) {
+    /* distância até o centro, pelo caminho mais curto do anel */
+    function wrap(d) {
+      d = mod(d);
+      return d >= n / 2 ? d - n : d;
+    }
+    /* Tamanho do cartão e do cilindro pela largura disponível */
+    function measure() {
+      var W = stage.clientWidth;
+      if (!W) return;
+      var small = W < 640;
+      var w = Math.round(small ? Math.min(210, Math.max(150, W * 0.44)) : Math.min(240, Math.max(170, W * 0.15)));
+      var h = Math.round(w * 1.3);
+      var a = ((small ? 21 : 17) * Math.PI) / 180;
+      var s = w * 1.1;
+      var R = s / a;
+      geo = { a: a, R: R, s: s };
+      box.style.setProperty("--ow", w + "px");
+      box.style.setProperty("--oh", h + "px");
+      /* o observador fica um pouco atrás do centro do cilindro: as pontas crescem sem exagero */
+      stage.style.perspective = Math.round(R * 1.25) + "px";
+      render();
+    }
+    function render() {
+      if (!geo) return;
+      items.forEach(function (it, k) {
+        var d = wrap(k - pos);
+        var t = d * geo.a;
+        var x = geo.R * Math.sin(t);
+        var z = geo.R * (1 - Math.cos(t));
+        /* o cartão que dá a volta pela borda troca de lado sem atravessar o anel */
+        if (Math.abs(d - last[k]) > n / 2) {
+          it.classList.add("is-jump");
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              it.classList.remove("is-jump");
+            });
+          });
+        }
+        last[k] = d;
+        it.style.transform = "translate3d(" + x.toFixed(1) + "px, 0, " + z.toFixed(1) + "px) rotateY(" + ((-t * 180) / Math.PI).toFixed(2) + "deg)";
+        it.style.zIndex = String(10 - Math.round(Math.abs(d)));
+        it.classList.toggle("is-far", Math.abs(d) > 3.2);
+      });
+    }
+    function swapInfo(p) {
+      info.innerHTML = orbitInfoHTML(c, p);
+      info.classList.remove("is-swap");
+      void info.offsetWidth;
+      info.classList.add("is-swap");
+      if (seen)
+        $$("[data-countup]", info).forEach(function (el, k) {
+          setTimeout(function () {
+            animateCount(el);
+          }, k * 120);
+        });
+    }
+    function setActive(k, focus) {
+      k = mod(k);
+      if (k !== active) {
+        var first = active === -1;
+        active = k;
+        var p = caseById(ids[k]);
+        items.forEach(function (it, j) {
+          it.classList.toggle("is-active", j === k);
+          cards[j].tabIndex = j === k ? 0 : -1;
+        });
+        count.textContent = k + 1 + " de " + n;
+        swapInfo(p);
+        if (!first) live.textContent = "Projeto " + (k + 1) + " de " + n + ": " + p.titulo;
+      }
+      if (focus) cards[k].focus({ preventScroll: true });
+    }
+    /* vai até o índice k pelo lado mais curto */
+    function go(k, focus) {
+      pos = pos + wrap(k - pos);
+      pos = Math.round(pos);
+      setActive(pos, focus);
+      render();
+    }
+    function open(opener) {
+      openCase(ids[active], opener || openBtn, ids, null);
+    }
+
+    measure();
+    setActive(0);
+    if ("ResizeObserver" in window) new ResizeObserver(measure).observe(stage);
+
+    /* Os números sobem quando a seção aparece; depois, a cada troca */
+    if ("IntersectionObserver" in window && !reduceMotion.matches) {
       var io = new IntersectionObserver(
         function (entries) {
-          entries.forEach(function (e) {
-            vis[items.indexOf(e.target)] = e.intersectionRatio >= 0.6;
+          if (!entries[0].isIntersecting) return;
+          io.disconnect();
+          seen = true;
+          $$("[data-countup]", info).forEach(function (el, k) {
+            setTimeout(function () {
+              animateCount(el);
+            }, k * 120);
           });
-          paint();
         },
-        { root: track, threshold: [0, 0.6, 1] }
+        { threshold: 0.4 }
       );
-      items.forEach(function (it) {
-        io.observe(it);
-      });
+      io.observe(info);
     }
-    function step(d) {
-      var gap = parseFloat(getComputedStyle(track).columnGap) || 16;
-      var w = items[0].getBoundingClientRect().width + gap;
-      track.scrollBy({ left: d * w, behavior: reduceMotion.matches ? "auto" : "smooth" });
-    }
-    past.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-past-step]");
-      if (b && !b.disabled) step(+b.getAttribute("data-past-step"));
+
+    /* Clique: um cartão do lado vem para o centro; o do centro abre o caso */
+    var swallow = false;
+    stage.addEventListener("click", function (e) {
+      if (swallow) {
+        swallow = false;
+        e.preventDefault();
+        return;
+      }
+      var card = e.target.closest(".orbit__card");
+      if (!card) return;
+      var k = cards.indexOf(card);
+      if (k === active) open(card);
+      else go(k);
     });
-    initCountUps(track);
+    box.addEventListener("click", function (e) {
+      var st = e.target.closest("[data-orbit-step]");
+      if (st) go(active + +st.getAttribute("data-orbit-step"));
+      else if (e.target.closest("[data-orbit-open]")) open();
+    });
+    /* Teclado: setas giram o anel, Home e End vão às pontas da lista */
+    stage.addEventListener("keydown", function (e) {
+      var k = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: n - 1 }[e.key];
+      if (k === undefined) return;
+      e.preventDefault();
+      go(k, true);
+    });
+
+    /* Arrastar (mouse, dedo ou caneta): o anel acompanha e para no cartão mais próximo */
+    var drag = null;
+    stage.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || !geo) return;
+      swallow = false;
+      drag = { id: e.pointerId, x: e.clientX, pos: pos, moved: false, lx: e.clientX, lt: e.timeStamp, v: 0 };
+    });
+    stage.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6) return;
+        drag.moved = true;
+        try {
+          stage.setPointerCapture(e.pointerId);
+        } catch (err) {}
+        box.classList.add("is-dragging");
+      }
+      var dt = e.timeStamp - drag.lt;
+      if (dt > 0) drag.v = (e.clientX - drag.lx) / dt;
+      drag.lx = e.clientX;
+      drag.lt = e.timeStamp;
+      pos = drag.pos - dx / geo.s;
+      render();
+    });
+    function endDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag;
+      drag = null;
+      if (!d.moved) return;
+      swallow = true;
+      box.classList.remove("is-dragging");
+      /* um gesto rápido avança mais um pouco */
+      go(Math.round(pos - (d.v * 140) / geo.s));
+    }
+    stage.addEventListener("pointerup", endDrag);
+    stage.addEventListener("pointercancel", endDrag);
+
+    /* Rolagem lateral do touchpad gira o anel, um cartão por gesto */
+    var acc = 0;
+    var lock = 0;
+    stage.addEventListener(
+      "wheel",
+      function (e) {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        if (e.timeStamp < lock) return;
+        acc += e.deltaX;
+        if (Math.abs(acc) > 40) {
+          go(active + (acc > 0 ? 1 : -1));
+          acc = 0;
+          lock = e.timeStamp + 380;
+        }
+      },
+      { passive: false }
+    );
+
+    /* Trocar de caso no painel aberto gira o anel junto */
+    doc.addEventListener("ci:case-step", function (e) {
+      if (e.detail && e.detail.list === ids) go(ids.indexOf(e.detail.id));
+    });
   }
 
   /* ---------- Avaliação CSAT: os resultados anteriores ajudaram a seguir com o desafio? ----------
@@ -1952,89 +2097,23 @@
     var m = CI.modulos[c.modulo];
     var s = status(c);
     var prazo = addDays(c.prazoDias);
-    var pub = addDays(-c.publicadoDias);
     var closed = s.key === "encerrado";
     var cd = countdown(c);
     var nextUrl = proposalHref(c);
 
     doc.title = c.titulo + " · Conexões para Inovação";
 
-    var related = CI.desafios
-      .filter(function (x) {
-        return x !== c && x.prazoDias >= 0;
-      })
-      .sort(function (a, b) {
-        var sa = a.modulo === c.modulo ? 0 : 1;
-        var sb = b.modulo === c.modulo ? 0 : 1;
-        return sa - sb || a.prazoDias - b.prazoDias;
-      })
-      .slice(0, 3);
-
     var cta = closed
       ? '<span class="btn btn--secondary btn--block" aria-disabled="true">Inscrições encerradas</span>'
       : '<a class="btn btn--primary btn--icon btn--block" href="' + nextUrl + '"><span class="btn__label">Enviar proposta</span><span class="btn__icon"><i class="ph-light ph-arrow-right" aria-hidden="true"></i></span></a>';
 
-    /* Linha do tempo: marcos em dias a partir de hoje; "Hoje" fica entre o último marco passado e o próximo */
-    var inicio = { aquisicao: "Início do teste", transferencia: "Início da licença" }[c.modulo] || "Início dos projetos";
-    var marcos = [
-      { d: -c.publicadoDias, label: "Publicação da chamada" },
-      { d: c.prazoDias, label: "Fim das inscrições" },
-      { d: c.prazoDias + 30, label: "Resultado preliminar", prev: true },
-      { d: c.prazoDias + 75, label: inicio, prev: true },
-    ];
-    var k = -1;
-    marcos.forEach(function (mc, j) {
-      if (mc.d <= 0) k = j;
-    });
-    var pos = k < 0 ? 0 : k >= marcos.length - 1 ? marcos.length - 1 : k + (0 - marcos[k].d) / (marcos[k + 1].d - marcos[k].d);
-    var nowX = (12.5 + 25 * pos).toFixed(2) + "%";
-    var timeline =
-      '<ol class="tl" id="cronograma" style="--now-x:' + nowX + '">' +
-      marcos
-        .map(function (mc, j) {
-          var dt = addDays(mc.d);
-          var cls = mc.d <= 0 ? " is-done" : j === k + 1 ? " is-next" : "";
-          var note = j === 1 && !closed ? '<span class="tl__note">' + s.left + "</span>" : mc.prev ? '<span class="tl__note">previsão</span>' : "";
-          return (
-            '<li class="tl__item' + cls + '"><span class="tl__dot" aria-hidden="true"></span>' +
-            '<time datetime="' + isoDate(dt) + '">' + fmtShort(dt) + '</time><span class="tl__label">' + mc.label + "</span>" + note + "</li>" +
-            (j === k ? '<li class="tl__now"><span>Hoje</span></li>' : "")
-          );
-        })
-        .join("") +
-      "</ol>";
-
     /*
-      Estrutura da página, vinda do benchmark de portais de desafios (Enel, HeroX, EIC, SBIR e outros):
-      o problema, o que se recebe, quem pode (com checagem rápida), como participar, como avaliamos
-      (pesos, nota mínima e devolutiva), o que acontece depois do envio, PI em linguagem simples,
-      perguntas públicas e o retorno de projetos anteriores.
+      Página enxuta: o desafio, os resultados anteriores e a avaliação no fim. Regras, documentos,
+      critérios e datas completas ficam no edital; dúvidas, com o assistente.
     */
-    var secs = [
-      ["desafio", "O desafio"],
-      ["recebe", "O que você recebe"],
-      ["resultados", "Resultados anteriores"],
-      ["participar", "Quem pode participar"],
-      ["como", "Como participar"],
-      ["avaliacao", "Como avaliamos"],
-      ["depois", "Depois do envio"],
-      ["pi", "Propriedade intelectual"],
-      ["perguntas", "Perguntas e respostas"],
-    ];
-    function sec(i, body) {
-      var id = secs[i][0];
-      return (
-        '<section class="prose-section" id="' + id + '" aria-labelledby="' + id + '-t">' +
-        '<h2 class="title-lg prose-title" id="' + id + '-t">' + secs[i][1] + "</h2>" +
-        body + "</section>"
-      );
-    }
     function icon(name) {
       return '<i class="ph-light ph-' + name + '" aria-hidden="true"></i>';
     }
-    var protoNote = function (text) {
-      return '<p class="proto-note">' + icon("info") + text + "</p>";
-    };
 
     /* Maturidade tecnológica (TRL) em número e em palavras */
     var petro = !!m.tecnologiaPetrobras;
@@ -2068,177 +2147,6 @@
         : "<li>" + icon("arrows-split") + "<p><strong>Vale solução de outro setor.</strong> Tecnologias já usadas em outras indústrias são bem-vindas, desde que atendam aos requisitos.</p></li>") +
       "</ul>";
 
-    /* O que você recebe */
-    var bodyRecebe =
-      '<ul class="gains">' +
-      m.recebe
-        .map(function (g) {
-          return '<li class="gain"><span class="gain__icon" aria-hidden="true"><i class="ph-light ph-' + g[0] + '"></i></span><h3>' + esc(g[1]) + "</h3><p>" + esc(g[2]) + "</p></li>";
-        })
-        .join("") +
-      "</ul>" +
-      protoNote("Valores e prazos ilustrativos do protótipo. Os oficiais ficam no edital.");
-
-    /* Quem pode participar, com a checagem rápida (perguntas do módulo + maturidade pedida) */
-    var checks = (m.checagem || []).slice();
-    if (c.trl && !petro) {
-      checks.push({ q: CI.trl[trlA][1] + " (TRL " + trlA + ")?", nao: m.cedo ? m.cedo[0] : "", alt: m.cedo ? m.cedo[1] : null });
-    }
-    var bodyParticipar =
-      '<div class="callout"><span class="callout__icon" aria-hidden="true"><i class="ph-light ph-users-three"></i></span><div>' +
-      '<p class="callout__title">' + esc(m.publico) + "</p>" +
-      "<p>Os requisitos completos de elegibilidade e documentação estão no edital.</p></div></div>" +
-      (checks.length
-        ? '<form class="quick" data-check aria-labelledby="check-t" novalidate>' +
-          '<div class="quick__head"><span class="quick__icon" aria-hidden="true"><i class="ph-light ph-list-checks"></i></span>' +
-          '<div><h3 id="check-t">Confira em um minuto</h3><p>Responda e veja se esta chamada combina com você. Nada é enviado.</p></div></div>' +
-          '<ul class="quick__list">' +
-          checks
-            .map(function (q, i) {
-              return (
-                '<li class="quick__item"><p class="quick__q" id="chk-' + i + '-q">' + esc(q.q) + "</p>" +
-                '<div class="yn" role="radiogroup" aria-labelledby="chk-' + i + '-q">' +
-                '<label class="yn__opt"><input type="radio" name="chk-' + i + '" value="sim"><span>Sim</span></label>' +
-                '<label class="yn__opt"><input type="radio" name="chk-' + i + '" value="nao"><span>Não</span></label>' +
-                "</div></li>"
-              );
-            })
-            .join("") +
-          "</ul>" +
-          '<div class="quick__result" data-check-result role="status" aria-live="polite"></div>' +
-          "</form>"
-        : "");
-
-    /* Como participar: passos, o que a proposta precisa ter e documentos */
-    var proposta = m.proposta || CI.propostaPadrao;
-    var bodyComo =
-      '<ol class="join-steps">' +
-      '<li class="join-step"><span class="join-step__icon" aria-hidden="true"><i class="ph-light ph-user-plus"></i></span>' +
-      '<h3>Crie seu cadastro</h3><p>Um cadastro por empresa ou instituição vale para todos os módulos.</p>' +
-      '<a class="text-link" href="entrar.html?aba=cadastro">Criar cadastro</a></li>' +
-      '<li class="join-step"><span class="join-step__icon" aria-hidden="true"><i class="ph-light ph-note-pencil"></i></span>' +
-      "<h3>Monte a proposta</h3><p>Use o modelo do desafio. O rascunho fica salvo e pode ser editado até o fim das inscrições.</p></li>" +
-      '<li class="join-step"><span class="join-step__icon" aria-hidden="true"><i class="ph-light ph-paper-plane-tilt"></i></span>' +
-      "<h3>Envie e acompanhe</h3><p>A confirmação chega por e-mail, e cada etapa aparece no seu painel.</p></li>" +
-      "</ol>" +
-      '<h3 class="prose-sub">O que a proposta precisa ter</h3>' +
-      '<dl class="needs">' +
-      proposta
-        .map(function (p) {
-          return "<div><dt>" + esc(p[0]) + "</dt><dd>" + esc(p[1]) + "</dd></div>";
-        })
-        .join("") +
-      "</dl>" +
-      '<h3 class="prose-sub" id="documentos">Documentos</h3>' +
-      '<ul class="docs">' +
-      [
-        ["file-pdf", "Edital completo", "PDF"],
-        ["file-text", "Anexo técnico do desafio", "PDF"],
-        ["file-text", "Modelo de proposta", "DOCX"],
-      ]
-        .map(function (dc) {
-          return (
-            '<li class="doc" aria-disabled="true"><i class="ph-light ph-' + dc[0] + '" aria-hidden="true"></i>' +
-            "<div><strong>" + dc[1] + "</strong><span>" + dc[2] + '</span></div><span class="doc__state">Disponível na versão final</span></li>'
-          );
-        })
-        .join("") +
-      "</ul>" +
-      '<p class="doc-log">' + icon("clock-counter-clockwise") +
-      "<span>Edital publicado em " + '<time datetime="' + isoDate(pub) + '">' + fmtLong(pub) + "</time>. " +
-      (closed ? "Inscrições encerradas em " + fmtLong(prazo) + "." : "Nenhuma alteração até agora.") + "</span></p>";
-
-    /* Como avaliamos: pesos, quem avalia, nota mínima e devolutiva */
-    var bodyAvaliacao =
-      "<p>Cada proposta recebe uma nota de 0 a 10 em quatro critérios. A nota final é a média ponderada pelos pesos.</p>" +
-      '<div class="criteria">' +
-      CI.criterios
-        .map(function (cr) {
-          return (
-            '<div class="criterion"><div class="criterion__top"><i class="ph-light ph-' + cr.icone + '" aria-hidden="true"></i>' +
-            '<span class="criterion__w"><strong>' + cr.peso + "%</strong> da nota</span></div>" +
-            "<h3>" + esc(cr.titulo) + "</h3><p>" + esc(cr.texto) + "</p>" +
-            '<span class="wbar" aria-hidden="true"><span style="width:' + cr.peso + '%"></span></span></div>'
-          );
-        })
-        .join("") +
-      "</div>" +
-      '<ul class="rules">' +
-      "<li>" + icon("users-three") + "<div><h3>Quem avalia</h3><p>" + esc(m.avaliadores) + "</p></div></li>" +
-      "<li>" + icon("gauge") + "<div><h3>Nota mínima</h3><p>Média " + CI.notas.minima + " de 10 para seguir, sem nota zero em nenhum critério.</p></div></li>" +
-      "<li>" + icon("chat-centered-text") + "<div><h3>Devolutiva para todos</h3><p>Toda proposta recebe a nota por critério e um comentário, selecionada ou não.</p></div></li>" +
-      "</ul>" +
-      protoNote("Pesos e notas ilustrativos do protótipo. Os oficiais ficam no edital.");
-
-    /* Depois do envio: linha do tempo, caminho depois da seleção e o que acontece se não for selecionada */
-    var bodyDepois =
-      "<p>Datas previstas para esta chamada. A linha mostra onde ela está hoje.</p>" +
-      timeline +
-      '<h3 class="prose-sub">Se a proposta for selecionada</h3>' +
-      '<ol class="path">' +
-      m.caminho
-        .map(function (st) {
-          var when = st[2].replace("{duracao}", lower(c.duracao));
-          return (
-            '<li class="path__step"><span class="path__icon" aria-hidden="true"><i class="ph-light ph-' + st[0] + '"></i></span>' +
-            "<div><h4>" + esc(st[1]) + "</h4>" +
-            (when ? '<span class="path__when">' + esc(cap(when)) + "</span>" : "") +
-            "<p>" + esc(st[3]) + "</p></div></li>"
-          );
-        })
-        .join("") +
-      "</ol>" +
-      '<p class="fact">' + icon("chart-line-up") + "<span>" +
-      (m.fato
-        ? esc(m.fato.texto) + ' <a class="text-link" href="' + m.fato.url + '" target="_blank" rel="noopener">Fonte: ' + esc(m.fato.fonte) + "</a>"
-        : 'Veja o que aconteceu com projetos parecidos em <a class="text-link" href="#resultados">Resultados anteriores</a>.') +
-      "</span></p>" +
-      '<h3 class="prose-sub">Se não for selecionada</h3>' +
-      '<ul class="plain-list">' +
-      "<li>Você recebe a devolutiva com a nota de cada critério.</li>" +
-      "<li>A proposta fica no seu painel e pode ser adaptada para as próximas chamadas.</li>" +
-      "<li>Propostas com média " + CI.notas.qualificada + " ou mais entram no banco de soluções qualificadas, consultado por outras áreas da Petrobras.</li>" +
-      "</ul>";
-
-    /* Propriedade intelectual em linguagem simples */
-    var bodyPi =
-      "<p>Resumo em linguagem simples. Em caso de dúvida, vale o que está no edital e no contrato.</p>" +
-      '<ul class="ip">' +
-      m.pi
-        .map(function (r) {
-          return '<li><span class="ip__icon" aria-hidden="true"><i class="ph-light ph-' + r[0] + '"></i></span><div><h3>' + esc(r[1]) + "</h3><p>" + esc(r[2]) + "</p></div></li>";
-        })
-        .join("") +
-      "</ul>";
-
-    /* Perguntas e respostas públicas: todos veem a mesma informação */
-    var perguntasAbertas = !closed && c.prazoDias >= 7;
-    var qa = m.perguntas.concat([
-      [
-        "Até quando posso enviar perguntas?",
-        perguntasAbertas
-          ? "Até " + fmtLong(addDays(c.prazoDias - 7)) + ". As respostas são publicadas aqui em até 3 dias úteis."
-          : closed
-            ? "O prazo de perguntas terminou junto com as inscrições."
-            : "O prazo de perguntas terminou uma semana antes do fim das inscrições. As respostas publicadas continuam valendo.",
-      ],
-    ]);
-    var bodyPerguntas =
-      "<p>Respostas públicas: todos os participantes veem a mesma informação.</p>" +
-      '<div class="qa">' +
-      qa
-        .map(function (x) {
-          return '<details><summary><span>' + esc(x[0]) + '</span><i class="ph-light ph-caret-down" aria-hidden="true"></i></summary><div class="qa__body"><p>' + esc(x[1]) + "</p></div></details>";
-        })
-        .join("") +
-      "</div>" +
-      '<div class="qa__actions">' +
-      '<button class="btn btn--secondary btn--sm" type="button" data-ask>' + icon("chats-circle") + '<span class="btn__label">Perguntar ao assistente</span></button>' +
-      (perguntasAbertas
-        ? '<a class="text-link" href="mailto:canal.startups@petrobras.com.br?subject=' + encodeURIComponent("Pergunta sobre o desafio: " + c.titulo) + '">Enviar pergunta à equipe</a>'
-        : "") +
-      "</div>";
-
     /* Cartão de prazo: quando sai o resultado (aberto) ou em que etapa a chamada está (encerrado) */
     var since = -c.prazoDias;
     var etapaAtual = since <= 30 ? "avaliação das propostas" : since <= 75 ? "resultado e contratação" : "projetos em andamento";
@@ -2268,18 +2176,10 @@
       "</dl>" +
       "</div></div></header>" +
       '<div class="container"><div class="detail-grid">' +
-      '<article class="prose">' +
-      sec(0, bodyDesafio) +
-      sec(1, bodyRecebe) +
-      sec(2, pastHTML(c)) +
-      sec(3, bodyParticipar) +
-      sec(4, bodyComo) +
-      sec(5, bodyAvaliacao) +
-      sec(6, bodyDepois) +
-      sec(7, bodyPi) +
-      sec(8, bodyPerguntas) +
-      csatHTML(c, closed) +
-      "</article>" +
+      '<article class="prose"><section class="prose-section" id="desafio" aria-labelledby="desafio-t">' +
+      '<h2 class="title-lg prose-title" id="desafio-t">O desafio</h2>' +
+      bodyDesafio +
+      "</section></article>" +
       '<aside class="aside aside--' + s.key + '" aria-label="Prazo e inscrição" style="--p:' + progress(c) + '"><div class="shell"><div class="core" data-panel>' +
       (closed
         ? '<div class="aside__count"><span class="small">Inscrições encerradas em</span><time class="aside__date" datetime="' + isoDate(prazo) + '">' + fmtLong(prazo) + "</time>" +
@@ -2295,79 +2195,23 @@
       '<button class="btn btn--secondary btn--sm" type="button" data-save aria-pressed="false"><i class="ph-light ph-bookmark-simple" aria-hidden="true"></i><span class="btn__label">Salvar</span></button>' +
       '<button class="btn btn--secondary btn--sm" type="button" data-copy><i class="ph-light ph-link-simple" aria-hidden="true"></i><span class="btn__label">Copiar link</span></button>' +
       "</div></div>" +
-      '<nav class="toc" aria-label="Nesta página"><p class="toc__title">Nesta página</p><ol>' +
-      secs
-        .map(function (sc, i) {
-          return '<li><a href="#' + sc[0] + '">' + sc[1] + "</a></li>";
-        })
-        .join("") +
-      "</ol></nav>" +
+      '<a class="aside__jump" href="#resultados"><span class="aside__jump-icon" aria-hidden="true"><i class="ph-light ph-trend-up"></i></span>' +
+      '<span class="aside__jump-text"><strong>Resultados anteriores</strong><span>O que projetos de outras chamadas trouxeram</span></span>' +
+      '<i class="ph-light ph-arrow-down" aria-hidden="true"></i></a>' +
+      '<p class="aside__rules"><i class="ph-light ph-file-text" aria-hidden="true"></i><span>Regras, documentos e datas completas no edital, disponível na versão final.</span></p>' +
       "</div></div></aside>" +
       "</div></div>" +
-      (related.length ? relatedShowcaseHTML(related) : "") +
+      '<section class="orbit-sec" id="resultados" aria-labelledby="resultados-t">' + orbitHTML(c) + "</section>" +
+      '<div class="container"><div class="detail-end">' + csatHTML(c, closed) + "</div></div>" +
       (closed
         ? ""
         : '<div class="mobile-bar" data-mobile-bar inert>' +
           '<div class="mobile-bar__info"><strong>' + s.left + "</strong><span>Propostas até " + fmtShort(prazo) + "</span></div>" +
           '<a class="btn btn--primary btn--sm" href="' + nextUrl + '">Enviar proposta</a></div>');
 
-    /* Resultados anteriores (carrossel e visão do impacto) e a avaliação CSAT no fim */
-    initPast(host);
+    /* Resultados anteriores (anel de projetos) e a avaliação CSAT no fim */
+    initOrbit(host, c);
     initCsat(host, c, closed);
-
-    /* Checagem rápida: o resultado muda a cada resposta, sem enviar nada */
-    var chk = $("[data-check]", host);
-    if (chk) {
-      var chkOut = $("[data-check-result]", chk);
-      var paintCheck = function () {
-        var answered = 0;
-        var fails = [];
-        checks.forEach(function (q, i) {
-          var v = chk.querySelector('input[name="chk-' + i + '"]:checked');
-          if (!v) return;
-          answered++;
-          if (v.value === "nao") fails.push(q);
-        });
-        chkOut.className = "quick__result";
-        if (fails.length) {
-          chkOut.classList.add("is-warn");
-          chkOut.innerHTML =
-            '<p class="quick__verdict">' + icon("warning-circle") + "Esta chamada pode não ser para você agora.</p>" +
-            '<ul class="quick__tips">' +
-            fails
-              .map(function (q) {
-                var more = q.alt
-                  ? ' <a class="text-link" href="desafios.html?modulo=' + q.alt + '">Ver chamadas de ' + esc(CI.modulos[q.alt].nome) + "</a>"
-                  : q.url
-                    ? ' <a class="text-link" href="' + q.url + '" target="_blank" rel="noopener">' + esc(q.rotulo) + "</a>"
-                    : "";
-                return "<li>" + esc(q.nao) + more + "</li>";
-              })
-              .join("") +
-            "</ul>";
-        } else if (answered === checks.length) {
-          chkOut.classList.add("is-ok");
-          chkOut.innerHTML = '<p class="quick__verdict">' + icon("check-circle") + "Tudo certo com os requisitos básicos.</p><p>Confira os detalhes no edital antes de enviar.</p>";
-        } else {
-          var left = checks.length - answered;
-          chkOut.innerHTML = "<p>" + (answered ? (left > 1 ? "Faltam " + left + " respostas." : "Falta 1 resposta.") : "Responda às perguntas para ver o resultado.") + "</p>";
-        }
-      };
-      chk.addEventListener("change", paintCheck);
-      chk.addEventListener("submit", function (e) {
-        e.preventDefault();
-      });
-      paintCheck();
-    }
-
-    /* Perguntar ao assistente (o widget de dúvidas expõe CI.perguntar) */
-    var askBtn = $("[data-ask]", host);
-    if (askBtn) {
-      askBtn.addEventListener("click", function () {
-        if (CI.perguntar) CI.perguntar();
-        else location.href = "mailto:canal.startups@petrobras.com.br";
-      });
-    }
 
     revealCards(host);
 
@@ -2421,30 +2265,6 @@
         bar.inert = !show;
         doc.body.classList.toggle("mobile-bar-on", show);
       }).observe(panel);
-    }
-
-    /* Índice "Nesta página": marca a seção que está no centro da tela */
-    var links = $$(".toc a", host);
-    var sections = links.map(function (a) {
-      return $(a.getAttribute("href"), host);
-    });
-    if (links.length && "IntersectionObserver" in window) {
-      var spy = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (e) {
-            if (!e.isIntersecting) return;
-            var i = sections.indexOf(e.target);
-            links.forEach(function (a, j) {
-              if (i === j) a.setAttribute("aria-current", "true");
-              else a.removeAttribute("aria-current");
-            });
-          });
-        },
-        { rootMargin: "-35% 0px -60% 0px" }
-      );
-      sections.forEach(function (sct) {
-        if (sct) spy.observe(sct);
-      });
     }
   }
 
